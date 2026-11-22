@@ -13,6 +13,7 @@ var step = 0.0
 @onready var ball: Ball = $Balle
 @onready var ux: ScoreBoard = $Ux
 @onready var clock: AnimatedSprite2D = $Clock
+@onready var time: Label = $Time
 @onready var countdown: Countdown = $CanvasLayer/Countdown
 @onready var progress_bar_red: ProgressBar = $ProgressBarRed
 @onready var progress_bar_blue: ProgressBar = $ProgressBarBlue
@@ -65,8 +66,7 @@ func _ready() -> void:
 	game_timer = Timer.new()
 	game_timer.one_shot = true
 	game_timer.wait_time = game_duration
-	step = game_duration/16
-	milestone = game_duration-step
+	milestone = game_duration-1
 	game_timer.timeout.connect(_on_game_timer_timeout)
 	game_timer.timeout.connect(progress_bar_blue.on_game_over)
 	game_timer.timeout.connect(progress_bar_red.on_game_over)
@@ -86,8 +86,8 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if not game_timer.is_stopped():
 		if(game_timer.time_left <= milestone):
-			clock.update_timer()
-			milestone -= step
+			time.goDown()
+			milestone -= 1
 	  
 	if test_mode:
 		handle_test_script()

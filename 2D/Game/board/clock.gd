@@ -3,11 +3,12 @@ extends AnimatedSprite2D
 var tick_count = 0
 
 func _ready() -> void:
+	visible = false
 	pause()
 
 func update_timer() -> void:
-	tick_count += 1
-	play("tick" + str(tick_count))
+	visible = true
+	play("tick16")
 
 func _on_animation_finished() -> void:
 	if(animation == "tick16"):

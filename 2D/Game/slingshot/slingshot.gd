@@ -1,5 +1,5 @@
 extends PrivateTouchZone
-var projectile_preload = preload("res://Game/slingshot/slingshot_projectile.tscn")
+var projectile_preload = preload("res://2D/Game/slingshot/slingshot_projectile.tscn")
 
 @onready var placement_preview_6: Node2D = $PlacementPreview6
 
