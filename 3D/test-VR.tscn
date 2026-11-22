@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://e81yg3x7vqgd" path="res://3D/test_vr.gd" id="1_76d64"]
 [ext_resource type="Texture2D" uid="uid://djpdjlgfrloo3" path="res://3D/Assets/Materials/board_not_debug.png" id="2_lbaqn"]
+[ext_resource type="Script" uid="uid://bof4t6ny4ydxs" path="res://3D/xr_input_reporter.gd" id="3_0wed4"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6ivru"]
 albedo_texture = ExtResource("2_lbaqn")
@@ -42,3 +43,9 @@ size = Vector3(1, 3, 128)
 [node name="CSGBox3D4" type="CSGBox3D" parent="." unique_id=2117894998]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 0, -64)
 size = Vector3(1, 3, 128)
+
+[node name="XRInputReporter" type="Node" parent="." unique_id=601169666 node_paths=PackedStringArray("left_controller", "right_controller")]
+script = ExtResource("3_0wed4")
+left_controller = NodePath("../XROrigin3D/LeftHandController")
+right_controller = NodePath("../XROrigin3D/RightHandController")
+debug_print = true
