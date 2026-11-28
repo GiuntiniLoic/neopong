@@ -3,7 +3,7 @@ class_name Ball
 
 # Emitted only once, the very first time the ball is launched
 signal first_launched
-@export var max_speed:float = 900.0
+@export var max_speed:float = 500.0
 @export var base_speed: float = 300.0
 var speed: float = base_speed
 @export var push_boost: float = 1.25
@@ -16,6 +16,8 @@ var speed: float = base_speed
 @export_range(0.0, 80.0) var max_launch_angle: float = 45.0
 # Zone de jeu (en coordonnées globales). Si laissée vide (taille 0), on utilise tout l'écran.
 @export var board_rect: Rect2 = Rect2()
+
+@export_range(0.0, 1.0) var paddle_steer_influence: float = 0.6
 
 var launched := false
 var needs_reset := false
@@ -111,23 +113,22 @@ func _physics_process(delta: float) -> void:
 		if velocity_vec.dot(normal) < 0.0:
 			velocity_vec = velocity_vec.bounce(normal)
 
-		# 2. Transfer paddle push velocity so the paddle cannot overtake the ball
+		# 2. Steer the trajectory using the full paddle velocity (normal + sideways swipe)
+		if collider_vel.length_squared() > 0.0:
+			velocity_vec += collider_vel * paddle_steer_influence
+
+		# 3. Guarantee separation so the paddle can't overtake the ball
 		var paddle_push := collider_vel.dot(normal)
 		if paddle_push > 0.0:
-			# Ensure ball's speed away from paddle is strictly faster than the paddle itself
 			var current_away_speed := velocity_vec.dot(normal)
 			var target_away_speed := paddle_push * push_boost + 100.0
 			if current_away_speed < target_away_speed:
 				velocity_vec += normal * (target_away_speed - current_away_speed)
 
-		# 3. Update speed and direction
+		# 4. Update speed and direction
 		speed = clampf(velocity_vec.length() + 40.0, base_speed, max_speed)
 		ball_direction = velocity_vec.normalized()
 		velocity_vec = ball_direction * speed
-
-		# 4. Nudge slightly out of the surface along normal and continue remaining motion
-		global_position += normal * 1.5
-		remaining_motion = ball_direction * collision.get_remainder().length()
 		
 	
 

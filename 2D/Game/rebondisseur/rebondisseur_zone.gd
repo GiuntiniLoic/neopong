@@ -1,7 +1,7 @@
 extends PrivateTouchZone
 class_name RebondisseurZone
 
-const MAX_LINE_DISTANCE: float = 2500.0
+const MAX_LINE_DISTANCE: float = 250.0
 
 # Combien de temps (en secondes) la ligne rouge reste visible après la cassure avant de disparaître
 @export var broken_display_time: float = 0.4
@@ -40,7 +40,7 @@ var latest_center_position:Vector2 = Vector2.ZERO
 func _ready() -> void:
 	# Création du segment physique
 	_capsule = CapsuleShape2D.new()
-	_capsule.radius = 4.0
+	_capsule.radius = 10.0
 	collision_shape.shape = _capsule
 	collision_shape.position = Vector2.ZERO
 	collision_shape.rotation = 0.0
@@ -76,8 +76,10 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_update_line_state()
-	_update_collision()
+	_update_collision(delta)
 	_update_visual_line(delta)
+	
+	
 
 func _has_two_touches() -> bool:
 	if not (touch_order_dict.has(1) and touch_order_dict.has(2)):
@@ -154,10 +156,12 @@ func _update_line_state() -> void:
 	#collision_shape.set_deferred("disabled", false)
 	#area_shape.set_deferred("disabled", false)
 	
-func _update_collision() -> void:
+func _update_collision(delta) -> void:
 	if not _line_active():
 		collision_shape.set_deferred("disabled", true)
 		area_shape.set_deferred("disabled", true)
+		animatable_body_2d.constant_linear_velocity = Vector2.ZERO
+		animatable_body_2d.constant_angular_velocity = 0.0
 		_segment.a = Vector2.ZERO
 		_segment.b = Vector2.ZERO
 		return
@@ -166,10 +170,20 @@ func _update_collision() -> void:
 	var p2: Vector2 = get_position_from_touch_number(2)
 	var diff: Vector2 = p2 - p1
 
-	collision_shape.global_position = (p1 + p2) * 0.5
-	collision_shape.global_rotation = diff.angle() + PI * 0.5
+	var target_pos: Vector2 = (p1 + p2) * 0.5
+	var target_rot: float = diff.angle() + PI * 0.5
+
+	if not collision_shape.disabled:
+		animatable_body_2d.constant_linear_velocity = (target_pos - animatable_body_2d.global_position) / delta
+		animatable_body_2d.constant_angular_velocity = angle_difference(animatable_body_2d.global_rotation, target_rot) / delta
+	else:
+		animatable_body_2d.constant_linear_velocity = Vector2.ZERO
+		animatable_body_2d.constant_angular_velocity = 0.0
+
+	animatable_body_2d.global_position = target_pos
+	animatable_body_2d.global_rotation = target_rot
 	_capsule.height = maxf(diff.length(), _capsule.radius * 2.0)
-	
+
 	_segment.a = area_shape.to_local(p1)
 	_segment.b = area_shape.to_local(p2)
 

@@ -16,6 +16,7 @@ script = ExtResource("1_lxxns")
 metadata/_custom_type_script = "uid://cbynmiekcj4to"
 
 [node name="AnimatableBody2D" type="AnimatableBody2D" parent="." unique_id=922864877]
+sync_to_physics = false
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="AnimatableBody2D" unique_id=1782641764]
 shape = SubResource("CapsuleShape2D_suvra")
