@@ -1,7 +1,7 @@
 extends PrivateTouchZone
 class_name RebondisseurZone
 
-const MAX_LINE_DISTANCE: float = 250.0
+const MAX_LINE_DISTANCE: float = 2500.0
 
 # Combien de temps (en secondes) la ligne rouge reste visible après la cassure avant de disparaître
 @export var broken_display_time: float = 0.4
@@ -17,6 +17,7 @@ var line_broken: bool = false
 @onready var collision_shape: CollisionShape2D = $AnimatableBody2D/CollisionShape2D
 
 @onready var line2d: Line2D = $AnimatableBody2D/Line2D
+@onready var animatable_body_2d: AnimatableBody2D = $AnimatableBody2D
 
 @onready var area_shape: CollisionShape2D = $AnimatableBody2D/Area2D/CollisionShape2D
 @onready var break_area: Area2D = $AnimatableBody2D/Area2D
@@ -25,6 +26,7 @@ var line_broken: bool = false
 @onready var placement_preview_b: Node2D = $PlacementPreviewB
 
 
+var _capsule: CapsuleShape2D
 var _segment: SegmentShape2D
 var _broken_timer: float = 0.0
 var _broken_p1: Vector2 = Vector2.ZERO
@@ -37,11 +39,23 @@ var latest_center_position:Vector2 = Vector2.ZERO
 
 func _ready() -> void:
 	# Création du segment physique
+	_capsule = CapsuleShape2D.new()
+	_capsule.radius = 4.0
+	collision_shape.shape = _capsule
+	collision_shape.position = Vector2.ZERO
+	collision_shape.rotation = 0.0
+	collision_shape.scale = Vector2.ONE
+	
 	_segment = SegmentShape2D.new()
-	collision_shape.shape = _segment
 	area_shape.shape = _segment
 	break_area.collision_mask |= collision_layer
 	collision_shape.disabled = true
+	
+	#_segment = SegmentShape2D.new()
+	#collision_shape.shape = _segment
+	#area_shape.shape = _segment
+	#break_area.collision_mask |= collision_layer
+	#collision_shape.disabled = true
 	
 	for child in get_children():
 		if child is Area2D:
@@ -122,25 +136,46 @@ func _update_line_state() -> void:
 		
 		
 
+#func _update_collision() -> void:
+	#if not _line_active():
+		#collision_shape.set_deferred("disabled", true)
+		## On remet le segment à zéro pour ne pas garder une "ligne fantôme" (visible avec Debug > Collision Shapes)
+		#_segment.a = Vector2.ZERO
+		#_segment.b = Vector2.ZERO
+		#area_shape.set_deferred("disabled", true)
+		#return
+#
+	#var p1: Vector2 = get_position_from_touch_number(1)
+	#var p2: Vector2 = get_position_from_touch_number(2)
+#
+	#_segment.a = collision_shape.to_local(p1)
+	#_segment.b = collision_shape.to_local(p2)
+	#
+	#collision_shape.set_deferred("disabled", false)
+	#area_shape.set_deferred("disabled", false)
+	
 func _update_collision() -> void:
 	if not _line_active():
 		collision_shape.set_deferred("disabled", true)
-		# On remet le segment à zéro pour ne pas garder une "ligne fantôme" (visible avec Debug > Collision Shapes)
+		area_shape.set_deferred("disabled", true)
 		_segment.a = Vector2.ZERO
 		_segment.b = Vector2.ZERO
-		area_shape.set_deferred("disabled", true)
 		return
 
 	var p1: Vector2 = get_position_from_touch_number(1)
 	var p2: Vector2 = get_position_from_touch_number(2)
+	var diff: Vector2 = p2 - p1
 
-	_segment.a = collision_shape.to_local(p1)
-	_segment.b = collision_shape.to_local(p2)
+	collision_shape.global_position = (p1 + p2) * 0.5
+	collision_shape.global_rotation = diff.angle() + PI * 0.5
+	_capsule.height = maxf(diff.length(), _capsule.radius * 2.0)
 	
-	
-	
+	_segment.a = area_shape.to_local(p1)
+	_segment.b = area_shape.to_local(p2)
+
 	collision_shape.set_deferred("disabled", false)
 	area_shape.set_deferred("disabled", false)
+
 
 func _update_visual_line(delta: float) -> void:
 	# Ligne active : verte, qui suit les doigts
@@ -174,7 +209,10 @@ func _update_visual_line(delta: float) -> void:
 
 
 func _on_area_2d_body_entered(body: Node2D) -> void:
-	if body != self and not line_broken and _has_two_touches():
+	if body is AnimatableBody2D: # Ignores all paddles
+		return
+	if body != self and body != collision_shape.get_parent() and body != animatable_body_2d and not line_broken and _has_two_touches():
+		print("Break triggered by: ", body.name, " (", body.get_class(), ")")
 		line_broken = true
 		_broken_timer = broken_display_time
 		_broken_p1 = get_position_from_touch_number(1)
