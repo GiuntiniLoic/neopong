@@ -35,4 +35,5 @@ dot_color = Color(1, 1, 0, 1)
 [node name="PlacementPreviewB" parent="." unique_id=21544882 instance=ExtResource("2_mhfrp")]
 dot_color = Color(1, 1, 0, 1)
 
+[connection signal="area_shape_entered" from="AnimatableBody2D/Area2D" to="." method="_on_area_2d_area_shape_entered"]
 [connection signal="body_entered" from="AnimatableBody2D/Area2D" to="." method="_on_area_2d_body_entered"]

@@ -15,6 +15,8 @@ signal first_launched
 # Zone de jeu (en coordonnées globales). Si laissée vide (taille 0), on utilise tout l'écran.
 @export var board_rect: Rect2 = Rect2()
 
+@onready var sfx_bounce: AudioStreamPlayer = $sfx_bounce
+
 var launched := false
 var needs_reset := false
 # True once the game is over: the ball can no longer be launched
@@ -109,3 +111,5 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 	# Garde une vitesse constante après chaque rebond
 	if state.linear_velocity.length() > 0.0:
 		state.linear_velocity = state.linear_velocity.normalized() * speed
+		sfx_bounce.play()
+		sfx_bounce.pitch_scale = randf()*0.4 + 0.98

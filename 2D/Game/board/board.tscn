@@ -21,12 +21,14 @@
 [ext_resource type="Texture2D" uid="uid://6t2wfobbmsf8" path="res://2D/Game/sprite/aspirateur.png" id="17_gxdqr"]
 [ext_resource type="Script" uid="uid://dvjl1314f2buf" path="res://2D/Game/board/vacuum_button_red.gd" id="19_gwtj2"]
 [ext_resource type="Texture2D" uid="uid://ds0uxdxd41u6i" path="res://2D/Game/sprite/aspirateur-des.png" id="19_v7i47"]
+[ext_resource type="AudioStream" uid="uid://cd56mgs1j6m1f" path="res://2D/Game/sfx/explosion.wav" id="20_ax4o3"]
 [ext_resource type="Texture2D" uid="uid://bad7u5o3ygjpu" path="res://2D/Game/sprite/fronde.png" id="21_evq1a"]
 [ext_resource type="Texture2D" uid="uid://c4frycutuixw2" path="res://2D/Game/sprite/fronde-des.png" id="22_s3dvk"]
 [ext_resource type="Script" uid="uid://dcl2f4xss3714" path="res://2D/Game/board/slingshot_button_red.gd" id="23_ipnii"]
 [ext_resource type="Script" uid="uid://bvffhkrei8j30" path="res://2D/Game/board/vacuum_button_blue.gd" id="23_s3dvk"]
 [ext_resource type="Script" uid="uid://ucrdqd2me52y" path="res://2D/Game/board/time.gd" id="23_wmlxn"]
 [ext_resource type="Script" uid="uid://sds01hvdy0um" path="res://2D/Game/board/slingshot_button_blue.gd" id="24_ipnii"]
+[ext_resource type="AudioStream" uid="uid://d3788ugsqy01g" path="res://2D/Game/sfx/ticking.mp3" id="25_npno7"]
 [ext_resource type="Texture2D" uid="uid://k1diw3kd1n4f" path="res://2D/UI/Spritesheets/explosion.png" id="26_f2tru"]
 [ext_resource type="Texture2D" uid="uid://cb67x8nycxvqx" path="res://2D/UI/Spritesheets/clock.png" id="27_jfqx4"]
 [ext_resource type="Script" uid="uid://chda3wmio0qmd" path="res://2D/Game/board/clock.gd" id="28_jfqx4"]
@@ -1118,10 +1120,15 @@ red_result = NodePath("../ResultRed")
 
 [node name="Clock" type="AnimatedSprite2D" parent="." unique_id=1684310584]
 position = Vector2(646, 354)
-scale = Vector2(2.3, 2.3)
+scale = Vector2(4, 4)
 sprite_frames = SubResource("SpriteFrames_dnsif")
 animation = &"tick16"
+autoplay = "tick0"
 script = ExtResource("28_jfqx4")
+
+[node name="endGameExplosion" type="AudioStreamPlayer" parent="Clock" unique_id=73035694]
+stream = ExtResource("20_ax4o3")
+volume_db = -6.0
 
 [node name="Balle" parent="." unique_id=558025850 instance=ExtResource("5_o5hii")]
 z_index = 5
@@ -1156,6 +1163,10 @@ text = "180"
 horizontal_alignment = 1
 vertical_alignment = 1
 script = ExtResource("23_wmlxn")
+
+[node name="TimerTicking" type="AudioStreamPlayer" parent="Time" unique_id=1170904352]
+stream = ExtResource("25_npno7")
+parameters/looping = true
 
 [node name="ProgressBarRed" type="ProgressBar" parent="." unique_id=575213242]
 offset_left = 25.000002

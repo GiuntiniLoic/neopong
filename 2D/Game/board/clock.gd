@@ -1,6 +1,7 @@
 extends AnimatedSprite2D
 
 var tick_count = 0
+@onready var end_game_explosion: AudioStreamPlayer = $endGameExplosion
 
 func _ready() -> void:
 	visible = false
@@ -8,6 +9,7 @@ func _ready() -> void:
 
 func update_timer() -> void:
 	visible = true
+	end_game_explosion.play()
 	play("tick16")
 
 func _on_animation_finished() -> void:
