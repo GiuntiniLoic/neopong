@@ -6,13 +6,14 @@ signal test_mode_activated
 signal match_started
 
 # Total duration of a game, in seconds (3 minutes by default)
-@export var game_duration: float = 180.0
+@export var game_duration: float = 10.0
 var milestone = 0.0
 var step = 0.0
 
 @onready var ball: Ball = $Balle
 @onready var ux: ScoreBoard = $Ux
 @onready var clock: AnimatedSprite2D = $Clock
+@onready var time: Label = $Time
 @onready var countdown: Countdown = $CanvasLayer/Countdown
 @onready var progress_bar_red: ProgressBar = $ProgressBarRed
 @onready var progress_bar_blue: ProgressBar = $ProgressBarBlue
@@ -74,8 +75,7 @@ func _ready() -> void:
 	game_timer = Timer.new()
 	game_timer.one_shot = true
 	game_timer.wait_time = game_duration
-	step = game_duration/16
-	milestone = game_duration-step
+	milestone = game_duration-1
 	game_timer.timeout.connect(_on_game_timer_timeout)
 	game_timer.timeout.connect(progress_bar_blue.on_game_over)
 	game_timer.timeout.connect(progress_bar_red.on_game_over)
@@ -171,7 +171,6 @@ func _apply_game_state(data: Dictionary) -> void:
 				progress_bar_blue.gameStarted = true
 				progress_bar_red.gameStarted = true
 			ball.launch()
-			clock.play()
 		"finished":
 			if previous == "":
 				# The previous match is over: start a new one
@@ -201,8 +200,8 @@ func _process(_delta: float) -> void:
 	var time_left := server_time_left if online else game_timer.time_left
 	if running and not is_game_over:
 		if(time_left <= milestone):
-			clock.update_timer()
-			milestone -= step
+			time.goDown()
+			milestone -= 1
 	  
 	if test_mode:
 		handle_test_script()
@@ -219,12 +218,12 @@ func _on_ball_first_launched() -> void:
 	if game_timer.is_stopped() and not is_game_over:
 		if not test_mode:
 			game_timer.start()
-			clock.play()
 
 
 func _on_game_timer_timeout() -> void:
 	is_game_over = true
 	clock.update_timer()
+	time.goDown()
 
 	# Stops the ball and forbids any new launch
 	ball.end_game()

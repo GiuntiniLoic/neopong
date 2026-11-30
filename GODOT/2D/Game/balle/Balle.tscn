@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://bbv47wx5ckjnm" path="res://2D/Game/balle/balle.gd" id="1_jga73"]
 [ext_resource type="Texture2D" uid="uid://c2kkjwhm6rpce" path="res://2D/Game/sprite/balle.png" id="2_dx3kx"]
+[ext_resource type="AudioStream" uid="uid://c480o1t7mtlmf" path="res://sfx/Sample_0000.mp3" id="3_5flfk"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_wxr5f"]
 radius = 21.023796
@@ -9,6 +10,11 @@ radius = 21.023796
 [sub_resource type="SphereMesh" id="SphereMesh_wxr5f"]
 radius = 20.0
 height = 40.0
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_wbigs"]
+random_pitch = 1.0594631
+streams_count = 1
+stream_0/stream = ExtResource("3_5flfk")
 
 [node name="Balle" type="CharacterBody2D" unique_id=100854785]
 script = ExtResource("1_jga73")
@@ -23,3 +29,7 @@ mesh = SubResource("SphereMesh_wxr5f")
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=1763828622]
 scale = Vector2(0.3, 0.3)
 texture = ExtResource("2_dx3kx")
+
+[node name="sfxBounce" type="AudioStreamPlayer" parent="." unique_id=823190399]
+stream = SubResource("AudioStreamRandomizer_wbigs")
+bus = &"Sounds"

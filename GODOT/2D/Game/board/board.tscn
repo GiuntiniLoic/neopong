@@ -21,7 +21,9 @@
 [ext_resource type="Texture2D" uid="uid://6t2wfobbmsf8" path="res://2D/Game/sprite/aspirateur.png" id="17_gxdqr"]
 [ext_resource type="Script" uid="uid://dvjl1314f2buf" path="res://2D/Game/board/vacuum_button_red.gd" id="19_gwtj2"]
 [ext_resource type="Texture2D" uid="uid://ds0uxdxd41u6i" path="res://2D/Game/sprite/aspirateur-des.png" id="19_v7i47"]
+[ext_resource type="AudioStream" uid="uid://ba1rgrw6bqfck" path="res://sfx/explosion.wav" id="20_wmlxn"]
 [ext_resource type="Texture2D" uid="uid://bad7u5o3ygjpu" path="res://2D/Game/sprite/fronde.png" id="21_evq1a"]
+[ext_resource type="Script" uid="uid://cmno2d05koqyw" path="res://2D/Game/board/time.gd" id="22_ax4o3"]
 [ext_resource type="Texture2D" uid="uid://c4frycutuixw2" path="res://2D/Game/sprite/fronde-des.png" id="22_s3dvk"]
 [ext_resource type="Script" uid="uid://dcl2f4xss3714" path="res://2D/Game/board/slingshot_button_red.gd" id="23_ipnii"]
 [ext_resource type="Script" uid="uid://bvffhkrei8j30" path="res://2D/Game/board/vacuum_button_blue.gd" id="23_s3dvk"]
@@ -1116,15 +1118,32 @@ blue_result = NodePath("../ResultBlue")
 red_result = NodePath("../ResultRed")
 
 [node name="Clock" type="AnimatedSprite2D" parent="." unique_id=1684310584]
-position = Vector2(642, 75)
-scale = Vector2(2.3, 2.3)
+position = Vector2(646, 354)
+scale = Vector2(4, 4)
 sprite_frames = SubResource("SpriteFrames_dnsif")
-animation = &"tick0"
+animation = &"tick16"
+autoplay = "tick0"
 script = ExtResource("28_jfqx4")
+
+[node name="EndGameExplosion" type="AudioStreamPlayer" parent="Clock" unique_id=2133247788]
+stream = ExtResource("20_wmlxn")
+volume_db = -3.0
 
 [node name="Balle" parent="." unique_id=558025850 instance=ExtResource("5_o5hii")]
 z_index = 5
 position = Vector2(646, 354)
+
+[node name="Time" type="Label" parent="." unique_id=591068793]
+offset_left = 543.0
+offset_top = 268.0
+offset_right = 583.0
+offset_bottom = 291.0
+text = "180"
+horizontal_alignment = 1
+vertical_alignment = 1
+script = ExtResource("22_ax4o3")
+
+[node name="TimerTicking" type="AudioStreamPlayer" parent="Time" unique_id=2102532270]
 
 [node name="ScoreBlue" type="Label" parent="." unique_id=11955363]
 offset_left = 763.00006

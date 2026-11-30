@@ -18,6 +18,7 @@ var speed: float = base_speed
 @export var board_rect: Rect2 = Rect2()
 
 @export_range(0.0, 1.0) var paddle_steer_influence: float = 0.6
+@onready var sfx_bounce: AudioStreamPlayer = $sfxBounce
 
 var launched := false
 var needs_reset := false
@@ -100,30 +101,27 @@ func _physics_process(delta: float) -> void:
 	var velocity_vec := ball_direction * speed
 	var remaining_motion := velocity_vec * delta
 
-	# Sub-step / resolve up to 3 collisions per frame (prevents corner & paddle trapping)
-	for _i in range(3):
-		var collision := move_and_collide(remaining_motion)
-		if not collision:
-			break
+	var collision := move_and_collide(remaining_motion)
+	if collision:
+		sfx_bounce.play()
 
-		var normal := collision.get_normal()
-		var collider_vel := collision.get_collider_velocity()
+	var normal := collision.get_normal()
+	var collider_vel := collision.get_collider_velocity()
 
-		# 1. Bounce only if the ball is moving toward the surface
-		if velocity_vec.dot(normal) < 0.0:
-			velocity_vec = velocity_vec.bounce(normal)
-
+	# 1. Bounce only if the ball is moving toward the surface
+	if velocity_vec.dot(normal) < 0.0:
+		velocity_vec = velocity_vec.bounce(normal)
 		# 2. Steer the trajectory using the full paddle velocity (normal + sideways swipe)
-		if collider_vel.length_squared() > 0.0:
-			velocity_vec += collider_vel * paddle_steer_influence
+	if collider_vel.length_squared() > 0.0:
+		velocity_vec += collider_vel * paddle_steer_influence
 
-		# 3. Guarantee separation so the paddle can't overtake the ball
-		var paddle_push := collider_vel.dot(normal)
-		if paddle_push > 0.0:
-			var current_away_speed := velocity_vec.dot(normal)
-			var target_away_speed := paddle_push * push_boost + 100.0
-			if current_away_speed < target_away_speed:
-				velocity_vec += normal * (target_away_speed - current_away_speed)
+	# 3. Guarantee separation so the paddle can't overtake the ball
+	var paddle_push := collider_vel.dot(normal)
+	if paddle_push > 0.0:
+		var current_away_speed := velocity_vec.dot(normal)
+		var target_away_speed := paddle_push * push_boost + 100.0
+		if current_away_speed < target_away_speed:
+			velocity_vec += normal * (target_away_speed - current_away_speed)
 
 		# 4. Update speed and direction
 		speed = clampf(velocity_vec.length() + 40.0, base_speed, max_speed)
