@@ -11,6 +11,14 @@
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6ivru"]
 albedo_texture = ExtResource("2_lbaqn")
 
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5wdvn"]
+transparency = 1
+albedo_color = Color(0.21176471, 0.32941177, 0.43529412, 0.78431374)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wxr5f"]
+transparency = 1
+albedo_color = Color(0.40784314, 0.23137255, 0.23921569, 0.78431374)
+
 [node name="TestVr" type="Node3D" unique_id=917648901]
 script = ExtResource("1_76d64")
 
@@ -68,5 +76,15 @@ flip_y = true
 [node name="RemoteBall" type="Node3D" parent="." unique_id=1093847562 node_paths=PackedStringArray("mapping")]
 script = ExtResource("6_ball")
 mapping = NodePath("../BoardMapping")
+
+[node name="BluePrivateZoneWall" type="CSGBox3D" parent="." unique_id=299090597]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -101.628975)
+material_override = SubResource("StandardMaterial3D_5wdvn")
+size = Vector3(72, 4, 2)
+
+[node name="RedPrivateZoneWall" type="CSGBox3D" parent="." unique_id=262416140]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -26.56617)
+material_override = SubResource("StandardMaterial3D_wxr5f")
+size = Vector3(72, 4, 2)
 
 [connection signal="input_event" from="XRInputReporter" to="NetworkTest" method="_on_xr_input"]
