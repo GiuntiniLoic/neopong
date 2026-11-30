@@ -4,8 +4,10 @@
 [ext_resource type="PackedScene" uid="uid://ba7s78y4c378o" path="res://3D/Assets/wall_flat.glb" id="2_b63tf"]
 [ext_resource type="Texture2D" uid="uid://djpdjlgfrloo3" path="res://3D/Assets/Materials/board_not_debug.png" id="2_lbaqn"]
 [ext_resource type="Script" uid="uid://bof4t6ny4ydxs" path="res://3D/xr_input_reporter.gd" id="3_0wed4"]
-[ext_resource type="Script" uid="uid://n34g738ns2qp" path="res://3D/network_test.gd" id="4_nettest"]
 [ext_resource type="PackedScene" uid="uid://2lhbhs2203e7" path="res://3D/Assets/wall_corner.glb" id="3_w71tp"]
+[ext_resource type="Script" uid="uid://n34g738ns2qp" path="res://3D/network_test.gd" id="4_nettest"]
+[ext_resource type="Script" uid="uid://wcv8h7eqlf7j" path="res://3D/board_mapping.gd" id="5_mapping"]
+[ext_resource type="Script" uid="uid://dkky2e7n6goq5" path="res://3D/remote_ball.gd" id="6_ball"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6ivru"]
 albedo_texture = ExtResource("2_lbaqn")
@@ -65,5 +67,15 @@ server_url = "ws://10.94.21.217:8081"
 camera = NodePath("../XROrigin3D/XRCamera3D")
 left_controller = NodePath("../XROrigin3D/LeftHandController")
 right_controller = NodePath("../XROrigin3D/RightHandController")
+
+[node name="BoardMapping" type="Node" parent="." unique_id=1739204581 node_paths=PackedStringArray("board_floor")]
+script = ExtResource("5_mapping")
+board_floor = NodePath("../CSGBox3D")
+flip_x = true
+flip_y = true
+
+[node name="RemoteBall" type="Node3D" parent="." unique_id=1093847562 node_paths=PackedStringArray("mapping")]
+script = ExtResource("6_ball")
+mapping = NodePath("../BoardMapping")
 
 [connection signal="input_event" from="XRInputReporter" to="NetworkTest" method="_on_xr_input"]

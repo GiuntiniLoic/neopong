@@ -100,7 +100,11 @@ func _ready() -> void:
 func _setup_online() -> void:
 	table_sync = TableSync.new()
 	table_sync.name = "TableSync"
-	table_sync.board_rect = ball._get_board_rect()
+	# The board's design size (1280x720), not the screen size: with the "expand"
+	# stretch mode a wider tablet screen would otherwise shift every position.
+	table_sync.board_rect = Rect2(Vector2.ZERO, Vector2(
+		ProjectSettings.get_setting("display/window/size/viewport_width"),
+		ProjectSettings.get_setting("display/window/size/viewport_height")))
 	table_sync.ball = ball
 	table_sync.bouncers = {"blue": rebondisseur_zone_bleu, "red": rebondisseur_zone_rouge}
 	table_sync.gauges = {"blue": progress_bar_blue, "red": progress_bar_red}

@@ -360,6 +360,8 @@ const COMMANDS = {
     help() {
         console.log('Commands:');
         console.log('  ping [message]  send server_ping to every VR headset (they vibrate and answer)');
+        console.log('  ball <x> <y>    put the ball at a board position (0..1) on the headsets');
+        console.log('  ball demo       a ball bouncing around the board for 15 s');
         console.log('  clients         list connected clients');
         console.log('  reset           back to the lobby, scores at 0');
     },
@@ -371,6 +373,20 @@ const COMMANDS = {
         sendTo(toRole('vr'), 'server_ping', { id, message });
         console.log(`Ping #${id} sent to ${headsets.length} headset(s)`);
     },
+    /**
+     * ball <x> <y>   puts the ball at a board position (0..1) on every headset
+     * ball demo      a ball bouncing around the board for 15 s
+     * Useful to check the 3D ball without the table (stop the table first,
+     * otherwise its own ball_state messages win).
+     */
+    ball(args = '') {
+        const [a, b] = args.split(' ');
+        if (a === 'demo') return startBallDemo();
+        const x = Number(a), y = Number(b);
+        if (Number.isNaN(x) || Number.isNaN(y)) return console.log('Usage: ball <x> <y> (0..1) or ball demo');
+        sendTo(toRole('vr'), 'ball_state', { x, y, vx: 0, vy: 0 });
+        console.log(`Ball placed at (${x}, ${y})`);
+    },
     clients() {
         if (server.clients.size === 0) return console.log('No client connected.');
         for (const c of server.clients) {
@@ -381,6 +397,23 @@ const COMMANDS = {
         resetGame();
     },
 };
+
+function startBallDemo() {
+    const RATE_HZ = 20, DURATION_S = 15;
+    let x = 0.5, y = 0.5, vx = 0.35, vy = 0.25, ticks = 0;
+    const timer = setInterval(() => {
+        x += vx / RATE_HZ; y += vy / RATE_HZ;
+        if (x < 0 || x > 1) { vx = -vx; x = Math.min(1, Math.max(0, x)); }
+        if (y < 0 || y > 1) { vy = -vy; y = Math.min(1, Math.max(0, y)); }
+        sendTo(toRole('vr'), 'ball_state', { x, y, vx, vy });
+        if (++ticks >= RATE_HZ * DURATION_S) {
+            clearInterval(timer);
+            sendTo(toRole('vr'), 'ball_state', { x: 0.5, y: 0.5, vx: 0, vy: 0 });
+            console.log('Ball demo finished');
+        }
+    }, 1000 / RATE_HZ);
+    console.log(`Ball demo: bouncing for ${DURATION_S} s`);
+}
 
 {
     console.log('Type "help" for the list of commands.');

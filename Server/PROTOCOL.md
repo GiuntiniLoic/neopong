@@ -112,6 +112,13 @@ table as placeholders (colored circles and grey squares).
 3. **Server -> headset**: type `ping` (or `ping some text`) in the server terminal. Both
    controllers vibrate, the panel shows the text, and the server prints `answered ping #1 in X ms`.
 
+### Ball in VR
+
+The VR scene shows the table's ball (`3D/remote_ball.gd`), placed on the floor by
+`3D/board_mapping.gd`. Without the table, `ball demo` in the server console bounces a ball
+for 15 s, and `ball 0 0` puts it where the top-left corner of the table screen is: use it
+to check the orientation, and fix it with the flip options of the `BoardMapping` node.
+
 Other console commands: `clients`, `reset`, `help`.
 
 ### Short games
