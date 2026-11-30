@@ -12,11 +12,20 @@ albedo_texture = ExtResource("2_lbaqn")
 [node name="TestVr" type="Node3D" unique_id=917648901]
 script = ExtResource("1_76d64")
 
-[node name="wall_flat" parent="." unique_id=1400463355 instance=ExtResource("2_b63tf")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0, 2, 0)
+[node name="wall_flat4" parent="." unique_id=1400463355 instance=ExtResource("2_b63tf")]
+transform = Transform3D(-1, 0, 7.86805e-06, 0, 1, 0, -8.742278e-08, 0, -90, 36, 2, -63)
+
+[node name="wall_flat3" parent="." unique_id=1690026165 instance=ExtResource("2_b63tf")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 90, -36, 2, -63)
+
+[node name="wall_flat2" parent="." unique_id=1269560556 instance=ExtResource("2_b63tf")]
+transform = Transform3D(-4.371139e-08, 0, -45, 0, 1, 0, 1, 0, -1.9670124e-06, 0, 2, -128.21)
+
+[node name="wall_flat" parent="." unique_id=1330570643 instance=ExtResource("2_b63tf")]
+transform = Transform3D(-4.371139e-08, 0, 45, 0, 1, 0, -1, 0, -1.9670124e-06, 0, 2, 0.1844635)
 
 [node name="wall_corner" parent="." unique_id=1761221427 instance=ExtResource("3_w71tp")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0, 2, 0)
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -33.677242, 2, 0.22135544)
 
 [node name="XROrigin3D" type="XROrigin3D" parent="." unique_id=1767127143]
 
@@ -36,21 +45,6 @@ material = SubResource("StandardMaterial3D_6ivru")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1379907709]
 transform = Transform3D(1, 0, 0, 0, 0.7518708, 0.65931046, 0, -0.65931046, 0.7518708, 0, 20, -64)
-
-[node name="CSGBox3D3" type="CSGBox3D" parent="." unique_id=282783539]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -128)
-size = Vector3(72, 3, 1)
-
-[node name="CSGBox3D2" type="CSGBox3D" parent="." unique_id=1860214985]
-size = Vector3(72, 3, 1)
-
-[node name="CSGBox3D5" type="CSGBox3D" parent="." unique_id=1735034380]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36, 0, -64)
-size = Vector3(1, 3, 128)
-
-[node name="CSGBox3D4" type="CSGBox3D" parent="." unique_id=2117894998]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 0, -64)
-size = Vector3(1, 3, 128)
 
 [node name="XRInputReporter" type="Node" parent="." unique_id=601169666 node_paths=PackedStringArray("left_controller", "right_controller")]
 script = ExtResource("3_0wed4")
