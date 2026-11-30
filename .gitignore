@@ -1,3 +1,13 @@
 # Godot 4+ specific ignores
 .godot/
-/android/
+
+# Android build template (Project > Install Android Build Template), each person installs it locally
+GODOT/android/
+
+# Exported builds
+*.apk
+*.apk.idsig
+*.aab
+
+# Node.js
+node_modules/
