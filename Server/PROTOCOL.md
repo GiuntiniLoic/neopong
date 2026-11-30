@@ -11,8 +11,13 @@ In Godot: `Network.send_message(type, data)` and the `Network.message_received(t
 | Owner  | Data | Why |
 |--------|------|-----|
 | Table  | Ball (physics), rebondisseurs (fingers), goal detection | The ball bounces on the players' fingers: simulating it anywhere else adds network latency between the finger and the bounce. The table just reports the result. |
-| VR     | Players (pose, animation), obstacles, power gauge, power activation | Each headset knows best what its own player does. |
+| VR     | Players (pose, animation), obstacles, item collection | Each headset knows best what its own player does. |
+| Table (for now) | Power gauge, power activation | Temporary: the document gives the powers to VR, but the table keeps them until the VR side is ready. The table sends them to the headsets so they can show them. |
 | Server | Phase, timer, scores, board items (spawn + who collected it first) | Shared state that two clients could disagree on: the server is the referee. |
+
+The server also **stores the last value** of what it relays (ball, bouncers, players,
+animations, gauges, obstacles) and sends it to a client that (re)connects mid-game.
+It forgets a player when its headset disconnects, and everything on `reset_game`.
 
 The **ball is simulated by the table**, not the server. The table sends
 `ball_state` ~20 times per second, and the headsets interpolate between two
@@ -23,7 +28,8 @@ updates (the velocity lets them predict where the ball goes in between).
 Everything on the board uses **normalized coordinates**: `x` and `y` from 0 to 1
 (0,0 = top-left of the board, 1,1 = bottom-right), whatever the table's screen
 resolution. Each VR scene maps that to its 3D board (e.g. `x -> X`, `y -> Z`).
-Velocities use the same unit per second.
+Velocities use the same unit per second. Rotations (`rot`) are in radians, around the
+vertical axis (0 = facing the top of the board).
 
 ## Connection
 
@@ -40,10 +46,12 @@ Velocities use the same unit per second.
 
 | Type | Data | Effect |
 |------|------|--------|
-| `players_ready` | `{ team, ready }` | Both teams ready in lobby -> countdown. Someone lets go -> back to lobby. |
+| `players_ready` | `{ team, ready }` | Both teams ready in lobby -> countdown. Once the countdown has started the match is committed (letting go does not cancel it, like on the table before). |
 | `goal` | `{ team }` (team that gets the point) | Server adds the point, broadcasts `goal { team, scores }` + `game_state`. |
 | `ball_state` | `{ x, y, vx, vy }` | Relayed to VR. ~20 Hz while the ball moves. |
 | `bouncer_state` | `{ team, active, p1: [x, y], p2: [x, y] }` | Relayed to VR. ~20 Hz while active, once when it becomes inactive. |
+| `power_gauge` | `{ team, value }` (0..1) | Relayed to VR, ~4 Hz when it changes. |
+| `power_activate` | `{ team, power: "slingshot" \| "vacuum" }` | Relayed to VR when a power button is pressed. |
 
 ### VR -> others
 
@@ -54,9 +62,9 @@ Velocities use the same unit per second.
 | `obstacle_placed` | `{ id, x, y, rot }` | table + other VR |
 | `obstacle_moved` | `{ id, x, y, rot }` | table + other VR |
 | `obstacle_destroyed` | `{ id }` | table + other VR |
-| `power_gauge` | `{ value }` (0..1) | table, on change |
-| `power_activate` | `{ power: "slingshot" \| "vacuum" }` | table |
 | `item_collected` | `{ id }` | server (first one wins) -> `item_removed` to everyone |
+| `xr_input` | `{ player_id, hand, input, type, value, timestamp_ms }` (sent by `XRInputReporter` via `NetworkBridge`) | server answers `xr_input_ack` for presses/releases, relayed to table + other VR |
+| `server_ping_ack` | `{ id }` | server (answer to `server_ping`, logs the round-trip time) |
 
 ### Server -> clients
 
@@ -67,9 +75,20 @@ Velocities use the same unit per second.
 | `item_spawned` | `{ id, kind: "exp_orb" \| "obstacle_box", x, y }` | VR |
 | `item_removed` | `{ id, kind?, team? }` (`team` = who collected it, absent if cleared) | everyone |
 | `error` | `{ message }` | the sender of an invalid message |
+| `xr_input_ack` | `{ hand, input, type }` | the headset that pressed the button |
+| `server_ping` | `{ id, message }` | VR, when `ping` is typed in the server console |
 
 `phase` is `lobby` -> `countdown` (4 s) -> `playing` (180 s) -> `finished`.
 Anyone can send `reset_game` to go back to `lobby` with scores at 0.
+
+## Table behaviour (`2D/Game/board/board.gd`, `table_sync.gd`)
+
+In a normal game (Play button) the table follows the server: the countdown starts on
+`countdown`, the ball is launched on `playing`, the clock follows `time_left`, the end
+screen shows on `finished`, and goals are only displayed once the server confirms them.
+A "Waiting for the server" message is shown while it is unreachable. The demo mode
+stays fully local and works without a server. VR players and obstacles are drawn on the
+table as placeholders (colored circles and grey squares).
 
 ## Why WebSockets (and not REST or SSE)
 
@@ -83,6 +102,19 @@ Anyone can send `reset_game` to go back to `lobby` with scores at 0.
   directions, server can push at any time, and Godot has `WebSocketPeer` built in.
 
 ## Testing
+
+### Headset <-> server
+
+1. `npm start`, then launch `res://3D/test-VR.tscn`. A panel in front of the eyes shows the
+   connection (orange = connecting, green = registered).
+2. **Headset -> server**: press a controller button. The server prints
+   `[VR blue] right ax_button pressed` and the controller vibrates briefly when the answer comes back.
+3. **Server -> headset**: type `ping` (or `ping some text`) in the server terminal. Both
+   controllers vibrate, the panel shows the text, and the server prints `answered ping #1 in X ms`.
+
+Other console commands: `clients`, `reset`, `help`.
+
+### Short games
 
 `npm start` runs the server. Short games for testing:
 `GAME_DURATION=20 SPAWN_INTERVAL=2000 npm start` (PowerShell: `$env:GAME_DURATION=20; npm start`).

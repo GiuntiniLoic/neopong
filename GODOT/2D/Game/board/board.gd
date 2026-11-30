@@ -49,6 +49,15 @@ var current_phase:int = 0
 
 var previous_phase: int = -1
 
+# --- Online mode (normal game): the server owns the phase, the timer and the scores.
+# The demo (test_mode) stays fully local and works without a server.
+var online: bool = false
+var table_sync: TableSync
+var server_phase: String = ""
+var server_time_left: float = 0.0
+var _sent_ready := {"blue": -1, "red": -1}  # last value sent: -1 unknown, 0/1
+var _status_label: Label
+
 # Shows the placement previews of each power only during its own test phase
 func update_previews() -> void:
 	if current_phase == previous_phase:
@@ -82,10 +91,112 @@ func _ready() -> void:
 	countdown.countdown_finished.connect(_on_countdown_finished)
 	#countdown.countdown_started.emit()
 
+	online = not test_mode
+	ux.online = online
+	if online:
+		_setup_online()
+
+
+func _setup_online() -> void:
+	table_sync = TableSync.new()
+	table_sync.name = "TableSync"
+	table_sync.board_rect = ball._get_board_rect()
+	table_sync.ball = ball
+	table_sync.bouncers = {"blue": rebondisseur_zone_bleu, "red": rebondisseur_zone_rouge}
+	table_sync.gauges = {"blue": progress_bar_blue, "red": progress_bar_red}
+	add_child(table_sync)
+	table_sync.watch_power_button(slingshot_button_blue, "blue", "slingshot")
+	table_sync.watch_power_button(slingshot_button_red, "red", "slingshot")
+	table_sync.watch_power_button(vacuum_button_blue, "blue", "vacuum")
+	table_sync.watch_power_button(vacuum_button_red, "red", "vacuum")
+
+	# Shown while the server is unreachable (the match cannot start without it)
+	_status_label = Label.new()
+	_status_label.text = "Waiting for the server (%s)..." % Network.server_url
+	_status_label.add_theme_font_size_override("font_size", 32)
+	_status_label.position = Vector2(20, 20)
+	$CanvasLayer.add_child(_status_label)
+
+	Network.register("table")
+	Network.message_received.connect(_on_network_message)
+	Network.connected_to_server.connect(_update_status_label)
+	Network.disconnected_from_server.connect(_update_status_label)
+	_update_status_label()
+
+
+func _update_status_label() -> void:
+	if _status_label:
+		_status_label.visible = not Network.is_connected_to_server()
+
+
+func _on_network_message(type: String, data: Dictionary) -> void:
+	match type:
+		"game_state":
+			_apply_game_state(data)
+		"goal":
+			var scores: Dictionary = data.get("scores", {})
+			Scores.blue_team = int(scores.get("blue", 0))
+			Scores.red_team = int(scores.get("red", 0))
+			ux.on_server_goal(data.get("team", ""))
+
+
+func _apply_game_state(data: Dictionary) -> void:
+	server_time_left = float(data.get("time_left", game_duration))
+	var scores: Dictionary = data.get("scores", {})
+	Scores.blue_team = int(scores.get("blue", 0))
+	Scores.red_team = int(scores.get("red", 0))
+	ux.sync_scores()
+
+	var phase: String = data.get("phase", "lobby")
+	if phase == server_phase:
+		return
+	var previous := server_phase
+	server_phase = phase
+
+	match phase:
+		"lobby":
+			# Forget what we told a previous server session
+			_sent_ready = {"blue": -1, "red": -1}
+		"countdown":
+			_start_match(float(data.get("duration", game_duration)))
+			countdown.countdown_started.emit()
+		"playing":
+			if previous == "":
+				# The table (re)joined a match already running
+				_start_match(float(data.get("duration", game_duration)))
+				progress_bar_blue.gameStarted = true
+				progress_bar_red.gameStarted = true
+			ball.launch()
+			clock.play()
+		"finished":
+			if previous == "":
+				# The previous match is over: start a new one
+				Network.send_message("reset_game")
+			elif not is_game_over:
+				game_timer.timeout.emit()
+
+
+func _start_match(duration: float) -> void:
+	game_duration = duration
+	step = game_duration / 16
+	milestone = game_duration - step
+	match_started.emit()
+
+
+## Online: tells the server when a team holds / releases its rebondisseur.
+func _send_ready(team: String, ready: bool) -> void:
+	if _sent_ready[team] == int(ready) or not Network.is_connected_to_server():
+		return
+	_sent_ready[team] = int(ready)
+	Network.send_message("players_ready", {"team": team, "ready": ready})
+
 
 func _process(_delta: float) -> void:
-	if not game_timer.is_stopped():
-		if(game_timer.time_left <= milestone):
+	# The clock follows the local timer in demo mode, the server's timer otherwise
+	var running := server_phase == "playing" if online else not game_timer.is_stopped()
+	var time_left := server_time_left if online else game_timer.time_left
+	if running and not is_game_over:
+		if(time_left <= milestone):
 			clock.update_timer()
 			milestone -= step
 	  
@@ -99,6 +210,8 @@ func _process(_delta: float) -> void:
 
 
 func _on_ball_first_launched() -> void:
+	if online:
+		return  # the server runs the timer
 	if game_timer.is_stopped() and not is_game_over:
 		if not test_mode:
 			game_timer.start()
@@ -125,11 +238,17 @@ func _on_game_timer_timeout() -> void:
 
 
 func _on_rebondisseur_zone_bleu_players_ready(ready: bool) -> void:
+	if online:
+		_send_ready("blue", ready)
+		return
 	blue_team_ready = ready
 	initial_ready_launch()
 
 
 func _on_rebondisseur_zone_rouge_players_ready(ready: bool) -> void:
+	if online:
+		_send_ready("red", ready)
+		return
 	red_team_ready = ready
 	initial_ready_launch()
 
@@ -140,6 +259,8 @@ func initial_ready_launch():
 		countdown.countdown_started.emit()
 		
 func _on_countdown_finished():
+	if online:
+		return  # the ball is launched when the server switches to "playing"
 	if test_mode:
 		ball.speed = 150
 		ball.random_launch = false

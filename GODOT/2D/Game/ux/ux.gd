@@ -17,6 +17,12 @@ var scores := {
 @export var blue_result: AnimatedSprite2D
 @export var red_result: AnimatedSprite2D
 
+## Set by board.gd. When online, goals are sent to the server and only
+## displayed once the server confirms them (on_server_goal).
+var online: bool = false
+
+const TEAM_NAMES := {GoalZone.Team.BLEUE: "blue", GoalZone.Team.ROUGE: "red"}
+
 func _ready() -> void:
 	_connect_zones.call_deferred()
 
@@ -26,7 +32,34 @@ func _connect_zones() -> void:
 			zone.goal_scored.connect(_on_goal_scored)
 
 func _on_goal_scored(team: int) -> void:
+	if online:
+		Network.send_message("goal", {"team": TEAM_NAMES[team]})
+		return
 	scores[team] += 1
+	if team == GoalZone.Team.BLEUE:
+		Scores.blue_team += 1
+	else:
+		Scores.red_team += 1
+	_apply_goal(team)
+
+
+## Online: the server confirmed a goal. Scores (autoload) is already up to date.
+func on_server_goal(team_name: String) -> void:
+	var team: int = GoalZone.Team.BLEUE if team_name == "blue" else GoalZone.Team.ROUGE
+	scores[GoalZone.Team.BLEUE] = Scores.blue_team
+	scores[GoalZone.Team.ROUGE] = Scores.red_team
+	_apply_goal(team)
+
+
+## Online: shows the scores sent by the server (game_state).
+func sync_scores() -> void:
+	scores[GoalZone.Team.BLEUE] = Scores.blue_team
+	scores[GoalZone.Team.ROUGE] = Scores.red_team
+	_refresh(GoalZone.Team.BLEUE)
+	_refresh(GoalZone.Team.ROUGE)
+
+
+func _apply_goal(team: int) -> void:
 	if(team == 0):
 		progress_bar_red.value += 300
 	else:

@@ -1,5 +1,6 @@
 import { WebSocketServer, WebSocket } from 'ws';
 import os from 'os';
+import readline from 'readline';
 
 // ---------------------------------------------------------------------------
 // Configuration
@@ -33,10 +34,22 @@ const ROUTES = {
     // VR -> other headset only
     player_anim:        { from: ['vr'], to: 'other_vr' },    // ragdoll, walk, run, punch...
 
-    // VR -> table
-    power_gauge:        { from: ['vr'], to: 'table' },
-    power_activate:     { from: ['vr'], to: 'table' },       // slingshot / vacuum
+    // Table -> VR headsets (for now the table owns the powers, see PROTOCOL.md)
+    power_gauge:        { from: ['table'], to: 'vr' },       // { team, value 0..1 }
+    power_activate:     { from: ['table'], to: 'vr' },       // { team, power: slingshot | vacuum }
 };
+
+// Relayed messages whose last value is stored, so a client that (re)connects
+// mid-game receives the current state. One value per key (e.g. per team).
+const STORED = {
+    ball_state:    () => 'ball',
+    bouncer_state: (d) => d.team,
+    player_state:  (d) => d.team,
+    player_anim:   (d) => d.team,
+    power_gauge:   (d) => d.team,
+};
+const stored = new Map();         // "type:key" -> { type, data, sender }
+const obstacles = new Map();      // obstacle id -> { data, sender }
 
 // ---------------------------------------------------------------------------
 // Server-owned state: game (timer, scores, phase) and board items (spawning)
@@ -50,6 +63,8 @@ const game = {
 const items = new Map();          // id -> { id, kind, x, y }
 let nextItemId = 1;
 let nextClientId = 1;
+let nextPingId = 1;
+const pendingPings = new Map();   // ping id -> timestamp, for the console "ping" command
 
 const server = new WebSocketServer({ port: PORT, host: '0.0.0.0' });
 
@@ -108,7 +123,44 @@ function setPhase(phase, durationS = 0) {
     broadcastGameState();
 }
 
+function clearStoredState() {
+    stored.clear();
+    obstacles.clear();
+}
+
+/** Stores a relayed message (see STORED) or updates the obstacle list. */
+function storeRelayed(type, data, sender) {
+    if (STORED[type]) {
+        stored.set(`${type}:${STORED[type](data)}`, { type, data, sender });
+    } else if (type === 'obstacle_placed' || type === 'obstacle_moved') {
+        const previous = obstacles.get(data.id)?.data ?? {};
+        obstacles.set(data.id, { data: { ...previous, ...data }, sender });
+    } else if (type === 'obstacle_destroyed') {
+        obstacles.delete(data.id);
+    }
+}
+
+/** Sends the stored state to a client that just registered, following the routes. */
+function sendStoredState(socket) {
+    for (const { type, data, sender } of stored.values()) {
+        if (sender !== socket && targetFilter(ROUTES[type].to, sender)(socket)) send(socket, type, data);
+    }
+    for (const { data, sender } of obstacles.values()) {
+        if (sender !== socket && targetFilter(ROUTES.obstacle_placed.to, sender)(socket)) {
+            send(socket, 'obstacle_placed', data);
+        }
+    }
+}
+
+/** Forgets what a disconnected client sent (its player, its bouncers...). */
+function forgetSender(socket) {
+    for (const [key, entry] of stored) {
+        if (entry.sender === socket) stored.delete(key);
+    }
+}
+
 function resetGame() {
+    clearStoredState();
     game.scores = { blue: 0, red: 0 };
     game.ready = { blue: false, red: false };
     setPhase('lobby');
@@ -178,6 +230,7 @@ const HANDLERS = {
         if (role === 'vr') {
             for (const item of items.values()) send(socket, 'item_spawned', item);
         }
+        sendStoredState(socket);
         sendTo((c) => c !== socket, 'client_joined', { id: socket.id, role, team: socket.team });
     },
 
@@ -193,9 +246,8 @@ const HANDLERS = {
 
         if (game.phase === 'lobby' && game.ready.blue && game.ready.red) {
             setPhase('countdown', COUNTDOWN_S);
-        } else if (game.phase === 'countdown' && !(game.ready.blue && game.ready.red)) {
-            setPhase('lobby');  // someone let go during the countdown
         } else {
+            // Once the countdown has started the match is committed, like on the table
             broadcastGameState();
         }
     },
@@ -216,6 +268,28 @@ const HANDLERS = {
         if (!item) return;  // already taken by the other player
         items.delete(id);
         broadcast('item_removed', { id, kind: item.kind, team: socket.team });
+    },
+
+    /**
+     * VR: a controller event from XRInputReporter
+     * { player_id, hand, input, type: pressed|released|float|vector2, value, timestamp_ms }.
+     * Button presses/releases are logged and acknowledged (the headset vibrates),
+     * analog values are only relayed. Everything is relayed to the other clients.
+     */
+    xr_input(socket, data) {
+        if (socket.role !== 'vr') return;
+        if (data.type === 'pressed' || data.type === 'released') {
+            console.log(`[VR ${socket.team}] ${data.hand} ${data.input} ${data.type}`);
+            send(socket, 'xr_input_ack', { hand: data.hand, input: data.input, type: data.type });
+        }
+        sendTo((c) => c.role && c !== socket, 'xr_input', { ...data, from: socket.id, team: socket.team });
+    },
+
+    /** VR: answer to a server_ping sent from the console (round-trip test). */
+    server_ping_ack(socket, { id }) {
+        const sentAt = pendingPings.get(id);
+        const delay = sentAt ? ` in ${Date.now() - sentAt} ms` : '';
+        console.log(`[VR ${socket.team ?? '?'}] answered ping #${id}${delay}`);
     },
 
     /** Anyone: back to the lobby (replay button, debug...). */
@@ -255,11 +329,14 @@ server.on('connection', (socket, request) => {
                 message: `'${type}' can only be sent by: ${route.from.join(', ')} (you are: ${socket.role ?? 'unregistered, send hello first'})`,
             });
         }
-        sendTo(targetFilter(route.to, socket), type, { ...data, from: socket.id, team: data.team ?? socket.team });
+        const relayed = { ...data, from: socket.id, team: data.team ?? socket.team };
+        storeRelayed(type, relayed, socket);
+        sendTo(targetFilter(route.to, socket), type, relayed);
     });
 
     socket.on('close', () => {
         console.log(`Client #${socket.id} (${socket.role ?? 'unregistered'}) disconnected`);
+        forgetSender(socket);
         if (socket.role) broadcast('client_left', { id: socket.id, role: socket.role, team: socket.team });
     });
 
@@ -274,4 +351,43 @@ for (const nets of Object.values(os.networkInterfaces())) {
             console.log(`  Other devices:   ws://${net.address}:${PORT}`);
         }
     }
+}
+
+// ---------------------------------------------------------------------------
+// Console commands (type them in the terminal running the server)
+// ---------------------------------------------------------------------------
+const COMMANDS = {
+    help() {
+        console.log('Commands:');
+        console.log('  ping [message]  send server_ping to every VR headset (they vibrate and answer)');
+        console.log('  clients         list connected clients');
+        console.log('  reset           back to the lobby, scores at 0');
+    },
+    ping(message = 'Hello from the server!') {
+        const headsets = [...server.clients].filter((c) => c.role === 'vr');
+        if (headsets.length === 0) return console.log('No VR headset connected.');
+        const id = nextPingId++;
+        pendingPings.set(id, Date.now());
+        sendTo(toRole('vr'), 'server_ping', { id, message });
+        console.log(`Ping #${id} sent to ${headsets.length} headset(s)`);
+    },
+    clients() {
+        if (server.clients.size === 0) return console.log('No client connected.');
+        for (const c of server.clients) {
+            console.log(`  #${c.id} ${c.role ?? 'unregistered'}${c.team ? ` (${c.team})` : ''}`);
+        }
+    },
+    reset() {
+        resetGame();
+    },
+};
+
+{
+    console.log('Type "help" for the list of commands.');
+    readline.createInterface({ input: process.stdin }).on('line', (line) => {
+        const [command, ...args] = line.trim().split(/\s+/);
+        if (!command) return;
+        if (COMMANDS[command]) COMMANDS[command](args.join(' ') || undefined);
+        else console.log(`Unknown command "${command}", type "help".`);
+    });
 }

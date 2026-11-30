@@ -21,7 +21,7 @@ signal message_received(type: String, data: Dictionary)
 const DEFAULT_URL := "ws://localhost:8081"
 const RECONNECT_DELAY := 2.0
 ## High-frequency messages that are not printed in debug mode (would flood the output).
-const QUIET_TYPES := ["ball_state", "bouncer_state", "player_state", "game_state"]
+const QUIET_TYPES := ["ball_state", "bouncer_state", "player_state", "game_state", "power_gauge"]
 
 var server_url := DEFAULT_URL
 var auto_reconnect := true
@@ -45,12 +45,28 @@ func _ready() -> void:
 			role = arg.trim_prefix("--role=")
 		elif arg.begins_with("--team="):
 			team = arg.trim_prefix("--team=")
-	connect_to_server()
+	# Deferred so a scene can call connect_to_server(url) in its own _ready()
+	# before the first connection attempt.
+	_connect_if_idle.call_deferred()
+
+
+func _connect_if_idle() -> void:
+	if not _wants_connection:
+		connect_to_server()
 
 
 func connect_to_server(url: String = server_url) -> void:
 	server_url = url
 	_wants_connection = true
+	if _socket.get_ready_state() != WebSocketPeer.STATE_CLOSED:
+		# Already connected or connecting somewhere: start over with a fresh socket
+		var was_open := _socket.get_ready_state() == WebSocketPeer.STATE_OPEN
+		_socket.close()
+		_socket = WebSocketPeer.new()
+		_last_state = WebSocketPeer.STATE_CLOSED
+		registered = false
+		if was_open:
+			disconnected_from_server.emit()
 	_open_socket()
 
 

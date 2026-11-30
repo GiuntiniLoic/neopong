@@ -18,4 +18,7 @@ func _on_clock_animation_finished() -> void:
 
 
 func _on_pressed() -> void:
+	# Online: the server goes back to the lobby (no effect in demo mode)
+	if Network.is_connected_to_server():
+		Network.send_message("reset_game")
 	get_tree().reload_current_scene()
