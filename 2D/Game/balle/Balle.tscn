@@ -10,7 +10,7 @@ radius = 21.023796
 radius = 20.0
 height = 40.0
 
-[node name="Balle" type="RigidBody2D" unique_id=558025850]
+[node name="Balle" type="CharacterBody2D" unique_id=100854785]
 script = ExtResource("1_jga73")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1147297361]

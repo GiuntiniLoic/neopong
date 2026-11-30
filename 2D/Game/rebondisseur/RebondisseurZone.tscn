@@ -3,7 +3,9 @@
 [ext_resource type="Script" uid="uid://4uwh4j8sr181" path="res://2D/Game/rebondisseur/rebondisseur_zone.gd" id="1_lxxns"]
 [ext_resource type="PackedScene" uid="uid://bvm6nmerlxma3" path="res://2D/Game/rebondisseur/PlacementPreview.tscn" id="2_mhfrp"]
 
-[sub_resource type="SegmentShape2D" id="SegmentShape2D_5wdvn"]
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_suvra"]
+radius = 4.0
+height = 158.0
 
 [sub_resource type="SegmentShape2D" id="SegmentShape2D_5axvk"]
 
@@ -14,9 +16,10 @@ script = ExtResource("1_lxxns")
 metadata/_custom_type_script = "uid://cbynmiekcj4to"
 
 [node name="AnimatableBody2D" type="AnimatableBody2D" parent="." unique_id=922864877]
+sync_to_physics = false
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="AnimatableBody2D" unique_id=1782641764]
-shape = SubResource("SegmentShape2D_5wdvn")
+shape = SubResource("CapsuleShape2D_suvra")
 debug_color = Color(0, 0, 0, 0.41960785)
 
 [node name="Line2D" type="Line2D" parent="AnimatableBody2D" unique_id=22118889]
