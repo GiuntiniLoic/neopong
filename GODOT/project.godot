@@ -21,6 +21,7 @@ Scores="*uid://du65i3g87b4f7"
 Network="*res://network/network.gd"
 XRToolsUserSettings="*uid://bqgb8i74tm0t"
 XRToolsRumbleManager="*uid://by853dk86g1qw"
+NetworkBridge="*uid://uigl8gcp31v1"
 
 [display]
 

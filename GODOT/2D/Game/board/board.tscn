@@ -1028,6 +1028,7 @@ collision_mask = 5
 team = 1
 
 [node name="SlingshotRed" parent="." unique_id=1398244917 node_paths=PackedStringArray("ennemyBounceBar") instance=ExtResource("2_vsefh")]
+visible = false
 collision_layer = 4
 collision_mask = 4
 ennemyBounceBar = NodePath("../RebondisseurZoneBleu")
@@ -1038,6 +1039,7 @@ shape = SubResource("RectangleShape2D_43rjr")
 debug_color = Color(0.7375592, 0.46834207, 0.031818468, 0.41960785)
 
 [node name="SlingshotBlue" parent="." unique_id=518190497 node_paths=PackedStringArray("ennemyBounceBar") instance=ExtResource("2_vsefh")]
+visible = false
 collision_layer = 2
 collision_mask = 2
 ennemyBounceBar = NodePath("../RebondisseurZoneRouge")
@@ -1048,6 +1050,7 @@ shape = SubResource("RectangleShape2D_43rjr")
 debug_color = Color(0.7375592, 0.46834207, 0.031818468, 0.41960785)
 
 [node name="VacuumZoneBlue" parent="." unique_id=1960340670 node_paths=PackedStringArray("progressBar") instance=ExtResource("1_qj6ra")]
+visible = false
 position = Vector2(1115, 345)
 collision_layer = 2
 collision_mask = 2
@@ -1060,6 +1063,7 @@ shape = SubResource("RectangleShape2D_uhwdc")
 debug_color = Color(0.9902335, 0, 0.2865104, 0.41960785)
 
 [node name="VacuumZoneRed" parent="." unique_id=1981078313 node_paths=PackedStringArray("progressBar") instance=ExtResource("1_qj6ra")]
+visible = false
 position = Vector2(2230, 690)
 collision_layer = 4
 collision_mask = 4
@@ -1072,6 +1076,7 @@ shape = SubResource("RectangleShape2D_uhwdc")
 debug_color = Color(0.9902335, 0, 0.2865104, 0.41960785)
 
 [node name="RebondisseurZoneBleu" parent="." unique_id=302749196 instance=ExtResource("3_vsefh")]
+visible = false
 z_index = 1
 
 [node name="CollisionShape2D2" type="CollisionShape2D" parent="RebondisseurZoneBleu" unique_id=260065662]
@@ -1080,6 +1085,7 @@ shape = SubResource("RectangleShape2D_vsefh")
 debug_color = Color(0.16044924, 0.94135463, 3.080368e-06, 0.41960785)
 
 [node name="RebondisseurZoneRouge" parent="." unique_id=588083500 instance=ExtResource("3_vsefh")]
+visible = false
 z_index = 1
 collision_layer = 256
 collision_mask = 256
@@ -1090,6 +1096,7 @@ shape = SubResource("RectangleShape2D_wxr5f")
 debug_color = Color(0.16078432, 0.9411765, 0, 0.41960785)
 
 [node name="BorderLeft" type="StaticBody2D" parent="." unique_id=594068700]
+visible = false
 collision_layer = 385
 collision_mask = 385
 physics_material_override = SubResource("PhysicsMaterial_43rjr")
@@ -1099,6 +1106,7 @@ position = Vector2(647, -5.5)
 shape = SubResource("RectangleShape2D_3j5br")
 
 [node name="BorderRight" type="StaticBody2D" parent="." unique_id=402325207]
+visible = false
 collision_layer = 385
 collision_mask = 385
 physics_material_override = SubResource("PhysicsMaterial_43rjr")
@@ -1116,6 +1124,7 @@ blue_result = NodePath("../ResultBlue")
 red_result = NodePath("../ResultRed")
 
 [node name="Clock" type="AnimatedSprite2D" parent="." unique_id=1684310584]
+visible = false
 position = Vector2(642, 75)
 scale = Vector2(2.3, 2.3)
 sprite_frames = SubResource("SpriteFrames_dnsif")
@@ -1123,10 +1132,12 @@ animation = &"tick0"
 script = ExtResource("28_jfqx4")
 
 [node name="Balle" parent="." unique_id=558025850 instance=ExtResource("5_o5hii")]
+visible = false
 z_index = 5
 position = Vector2(646, 354)
 
 [node name="ScoreBlue" type="Label" parent="." unique_id=11955363]
+visible = false
 offset_left = 763.00006
 offset_top = 384.0
 offset_right = 803.00006
@@ -1137,6 +1148,7 @@ horizontal_alignment = 1
 script = ExtResource("30_3onx3")
 
 [node name="ScoreRed" type="Label" parent="." unique_id=1945076789]
+visible = false
 offset_left = 520.00006
 offset_top = 328.00006
 offset_right = 570.00006
@@ -1147,6 +1159,7 @@ horizontal_alignment = 1
 script = ExtResource("29_rwbuv")
 
 [node name="ProgressBarRed" type="ProgressBar" parent="." unique_id=575213242]
+visible = false
 offset_left = 25.000002
 offset_top = 32.107014
 offset_right = 681.0366
@@ -1159,6 +1172,7 @@ show_percentage = false
 script = ExtResource("16_ljpcf")
 
 [node name="ProgressBarBlue" type="ProgressBar" parent="." unique_id=1294379502]
+visible = false
 offset_left = 1255.0
 offset_top = 688.00006
 offset_right = 1910.2515
@@ -1221,6 +1235,7 @@ progressBarBlue = NodePath("../ProgressBarBlue")
 vacuumButtonBlue = NodePath("../VacuumButtonBlue")
 
 [node name="ResultRed" type="AnimatedSprite2D" parent="." unique_id=1267457587]
+visible = false
 position = Vector2(323.00003, 350.00003)
 rotation = 1.5707964
 scale = Vector2(5, 5)
@@ -1229,6 +1244,7 @@ animation = &"draw"
 script = ExtResource("34_ugljs")
 
 [node name="ResultBlue" type="AnimatedSprite2D" parent="." unique_id=1725901313]
+visible = false
 position = Vector2(961.99994, 355.99997)
 rotation = -1.5707964
 scale = Vector2(5, 5)
@@ -1237,6 +1253,7 @@ animation = &"draw"
 script = ExtResource("34_ugljs")
 
 [node name="ReplayButton" type="TextureButton" parent="." unique_id=439158141]
+visible = false
 offset_left = 338.0
 offset_top = 566.0
 offset_right = 420.0
@@ -1246,6 +1263,7 @@ texture_normal = ExtResource("35_3cu3k")
 script = ExtResource("36_uwlmn")
 
 [node name="QuitButton" type="TextureButton" parent="." unique_id=773632134]
+visible = false
 offset_left = 702.0
 offset_top = 566.00006
 offset_right = 1030.0
@@ -1255,12 +1273,15 @@ texture_normal = ExtResource("36_iptai")
 script = ExtResource("38_uwlmn")
 
 [node name="slingshot_test_position" type="Marker2D" parent="." unique_id=2001301279]
+visible = false
 position = Vector2(998, 358)
 
 [node name="vacuum_test_position" type="Marker2D" parent="." unique_id=751504242]
+visible = false
 position = Vector2(167, 357)
 
 [node name="vacuum_test_aim_position" type="Marker2D" parent="." unique_id=1271949457]
+visible = false
 position = Vector2(1128, 593)
 
 [connection signal="match_started" from="." to="RebondisseurZoneBleu" method="_on_board_match_started"]
