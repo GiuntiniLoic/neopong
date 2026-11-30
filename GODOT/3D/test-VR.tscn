@@ -1,15 +1,23 @@
 [gd_scene format=3 uid="uid://bekteucf7vcx1"]
 
 [ext_resource type="Script" uid="uid://e81yg3x7vqgd" path="res://3D/test_vr.gd" id="1_76d64"]
+[ext_resource type="PackedScene" uid="uid://ba7s78y4c378o" path="res://3D/Assets/wall_flat.glb" id="2_b63tf"]
 [ext_resource type="Texture2D" uid="uid://djpdjlgfrloo3" path="res://3D/Assets/Materials/board_not_debug.png" id="2_lbaqn"]
 [ext_resource type="Script" uid="uid://bof4t6ny4ydxs" path="res://3D/xr_input_reporter.gd" id="3_0wed4"]
 [ext_resource type="Script" uid="uid://n34g738ns2qp" path="res://3D/network_test.gd" id="4_nettest"]
+[ext_resource type="PackedScene" uid="uid://2lhbhs2203e7" path="res://3D/Assets/wall_corner.glb" id="3_w71tp"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6ivru"]
 albedo_texture = ExtResource("2_lbaqn")
 
 [node name="TestVr" type="Node3D" unique_id=917648901]
 script = ExtResource("1_76d64")
+
+[node name="wall_flat" parent="." unique_id=1400463355 instance=ExtResource("2_b63tf")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0, 2, 0)
+
+[node name="wall_corner" parent="." unique_id=1761221427 instance=ExtResource("3_w71tp")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0, 2, 0)
 
 [node name="XROrigin3D" type="XROrigin3D" parent="." unique_id=1767127143]
 
