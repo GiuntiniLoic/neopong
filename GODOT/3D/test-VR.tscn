@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://e81yg3x7vqgd" path="res://3D/test_vr.gd" id="1_76d64"]
 [ext_resource type="Texture2D" uid="uid://djpdjlgfrloo3" path="res://3D/Assets/Materials/board_not_debug.png" id="2_lbaqn"]
 [ext_resource type="Script" uid="uid://bof4t6ny4ydxs" path="res://3D/xr_input_reporter.gd" id="3_0wed4"]
-[ext_resource type="Script" path="res://3D/network_test.gd" id="4_nettest"]
+[ext_resource type="Script" uid="uid://n34g738ns2qp" path="res://3D/network_test.gd" id="4_nettest"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6ivru"]
 albedo_texture = ExtResource("2_lbaqn")
@@ -53,6 +53,7 @@ debug_print = true
 
 [node name="NetworkTest" type="Node" parent="." unique_id=1482739561 node_paths=PackedStringArray("camera", "left_controller", "right_controller")]
 script = ExtResource("4_nettest")
+server_url = "ws://10.94.21.217:8081"
 camera = NodePath("../XROrigin3D/XRCamera3D")
 left_controller = NodePath("../XROrigin3D/LeftHandController")
 right_controller = NodePath("../XROrigin3D/RightHandController")
