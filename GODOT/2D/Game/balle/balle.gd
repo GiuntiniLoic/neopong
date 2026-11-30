@@ -104,24 +104,23 @@ func _physics_process(delta: float) -> void:
 	var collision := move_and_collide(remaining_motion)
 	if collision:
 		sfx_bounce.play()
-
-	var normal := collision.get_normal()
-	var collider_vel := collision.get_collider_velocity()
+		var normal := collision.get_normal()
+		var collider_vel := collision.get_collider_velocity()
 
 	# 1. Bounce only if the ball is moving toward the surface
-	if velocity_vec.dot(normal) < 0.0:
-		velocity_vec = velocity_vec.bounce(normal)
-		# 2. Steer the trajectory using the full paddle velocity (normal + sideways swipe)
-	if collider_vel.length_squared() > 0.0:
-		velocity_vec += collider_vel * paddle_steer_influence
+		if velocity_vec.dot(normal) < 0.0:
+			velocity_vec = velocity_vec.bounce(normal)
+			# 2. Steer the trajectory using the full paddle velocity (normal + sideways swipe)
+		if collider_vel.length_squared() > 0.0:
+			velocity_vec += collider_vel * paddle_steer_influence
 
-	# 3. Guarantee separation so the paddle can't overtake the ball
-	var paddle_push := collider_vel.dot(normal)
-	if paddle_push > 0.0:
-		var current_away_speed := velocity_vec.dot(normal)
-		var target_away_speed := paddle_push * push_boost + 100.0
-		if current_away_speed < target_away_speed:
-			velocity_vec += normal * (target_away_speed - current_away_speed)
+		# 3. Guarantee separation so the paddle can't overtake the ball
+		var paddle_push := collider_vel.dot(normal)
+		if paddle_push > 0.0:
+			var current_away_speed := velocity_vec.dot(normal)
+			var target_away_speed := paddle_push * push_boost + 100.0
+			if current_away_speed < target_away_speed:
+				velocity_vec += normal * (target_away_speed - current_away_speed)
 
 		# 4. Update speed and direction
 		speed = clampf(velocity_vec.length() + 40.0, base_speed, max_speed)
