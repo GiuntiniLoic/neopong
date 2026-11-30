@@ -71,7 +71,7 @@ func _send_ball() -> void:
 		return
 	_ball_was_moving = moving
 	var pos := to_board(ball.global_position)
-	var vel := ball.linear_velocity / board_rect.size if moving else Vector2.ZERO
+	var vel : Vector2 = ball.velocity / board_rect.size if moving else Vector2.ZERO
 	_send("ball_state", {"x": pos.x, "y": pos.y, "vx": vel.x, "vy": vel.y})
 
 
