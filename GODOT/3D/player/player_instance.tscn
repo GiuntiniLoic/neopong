@@ -1,6 +1,8 @@
 [gd_scene format=4 uid="uid://dn3uekjusbf61"]
 
 [ext_resource type="Script" uid="uid://cgowoqmuw1r2n" path="res://3D/player/player_character.gd" id="1_xyric"]
+[ext_resource type="Script" uid="uid://bof4t6ny4ydxs" path="res://3D/xr_input_reporter.gd" id="2_m2l36"]
+[ext_resource type="Script" uid="uid://n34g738ns2qp" path="res://3D/network_test.gd" id="3_7mkqa"]
 
 [sub_resource type="Animation" id="Animation_4yvgt"]
 length = 0.001
@@ -852,7 +854,7 @@ bones/0/name = "Root"
 bones/0/parent = -1
 bones/0/rest = Transform3D(1, -4.430933e-06, -1.1734824e-07, 4.430933e-06, 1, -5.9227774e-09, 1.1734827e-07, 5.922258e-09, 1, -2.1764362e-07, 0.8155678, -0.0029414736)
 bones/0/enabled = true
-bones/0/position = Vector3(-4.0510605e-07, 0.8152649, -0.0035330323)
+bones/0/position = Vector3(-2.1764362e-07, 0.8155678, -0.0029414736)
 bones/0/rotation = Quaternion(2.9612588e-09, -5.867413e-08, 2.2154666e-06, 1)
 bones/0/scale = Vector3(1, 1, 1)
 bones/1/name = "Spine"
@@ -1013,9 +1015,14 @@ setting_count = 1
 settings/0/target_node = NodePath("../../XROrigin3D/LeftHandController/LeftHandTarget")
 settings/0/pole_node = NodePath("../LeftElbowPole")
 settings/0/root_bone_name = "LeftArm"
+settings/0/root_bone = 8
 settings/0/middle_bone_name = "LeftForeArm"
-settings/0/end_bone_name = "LeftHand"
+settings/0/middle_bone = 9
 settings/0/pole_direction = 6
+settings/0/end_bone_name = "LeftHand"
+settings/0/end_bone = 10
+settings/0/use_virtual_end = false
+settings/0/extend_end_bone = false
 
 [node name="RightArmIK" type="TwoBoneIK3D" parent="Skeleton3D" unique_id=1983412056]
 influence = 0.0
@@ -1023,6 +1030,24 @@ setting_count = 1
 settings/0/target_node = NodePath("../../XROrigin3D/RightHandController/RightHandTarget")
 settings/0/pole_node = NodePath("../RightElbowPole")
 settings/0/root_bone_name = "RightArm"
+settings/0/root_bone = 12
 settings/0/middle_bone_name = "RightForeArm"
-settings/0/end_bone_name = "RightHand"
+settings/0/middle_bone = 13
 settings/0/pole_direction = 6
+settings/0/end_bone_name = "RightHand"
+settings/0/end_bone = 14
+settings/0/use_virtual_end = false
+settings/0/extend_end_bone = false
+
+[node name="XRInputReporter" type="Node" parent="." unique_id=985903242 node_paths=PackedStringArray("left_controller", "right_controller")]
+script = ExtResource("2_m2l36")
+left_controller = NodePath("../XROrigin3D/LeftHandController")
+right_controller = NodePath("../XROrigin3D/RightHandController")
+debug_print = true
+
+[node name="NetworkTest" type="Node" parent="." unique_id=133417029 node_paths=PackedStringArray("camera", "left_controller", "right_controller")]
+script = ExtResource("3_7mkqa")
+server_url = "ws://10.94.21.217:8081"
+camera = NodePath("../XROrigin3D/XRCamera3D")
+left_controller = NodePath("../XROrigin3D/LeftHandController")
+right_controller = NodePath("../XROrigin3D/RightHandController")

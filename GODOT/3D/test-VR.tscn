@@ -2,11 +2,10 @@
 
 [ext_resource type="PackedScene" uid="uid://ba7s78y4c378o" path="res://3D/Assets/wall_flat.glb" id="2_b63tf"]
 [ext_resource type="Texture2D" uid="uid://djpdjlgfrloo3" path="res://3D/Assets/Materials/board_not_debug.png" id="2_lbaqn"]
-[ext_resource type="Script" uid="uid://bof4t6ny4ydxs" path="res://3D/xr_input_reporter.gd" id="3_0wed4"]
-[ext_resource type="Script" uid="uid://n34g738ns2qp" path="res://3D/network_test.gd" id="4_nettest"]
 [ext_resource type="Script" uid="uid://wcv8h7eqlf7j" path="res://3D/board_mapping.gd" id="5_mapping"]
+[ext_resource type="PackedScene" uid="uid://bwhwu0on6g28x" path="res://3D/player/vr_player_instance.tscn" id="5_w71tp"]
 [ext_resource type="Script" uid="uid://dkky2e7n6goq5" path="res://3D/remote_ball.gd" id="6_ball"]
-[ext_resource type="PackedScene" uid="uid://dn3uekjusbf61" path="res://3D/player/player_instance.tscn" id="7_vxhcb"]
+[ext_resource type="PackedScene" uid="uid://bcvh3t44eygyn" path="res://3D/player/puppet_player.tscn" id="6_xfa0t"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6ivru"]
 albedo_texture = ExtResource("2_lbaqn")
@@ -34,28 +33,19 @@ material = SubResource("StandardMaterial3D_6ivru")
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1379907709]
 transform = Transform3D(1, 0, 0, 0, 0.7518708, 0.65931046, 0, -0.65931046, 0.7518708, 0, 20, -64)
 
-[node name="XRInputReporter" type="Node" parent="." unique_id=601169666]
-script = ExtResource("3_0wed4")
-debug_print = true
+[node name="RemoteBall" type="Node3D" parent="." unique_id=1093847562]
+script = ExtResource("6_ball")
 
-[node name="NetworkTest" type="Node" parent="." unique_id=1482739561]
-script = ExtResource("4_nettest")
-server_url = "ws://10.94.21.217:8081"
-
-[node name="BoardMapping" type="Node" parent="." unique_id=1739204581 node_paths=PackedStringArray("board_floor")]
+[node name="BoardMapping" type="Node" parent="." unique_id=885106833 node_paths=PackedStringArray("board_floor")]
 script = ExtResource("5_mapping")
 board_floor = NodePath("../CSGBox3D")
 flip_x = true
 flip_y = true
 
-[node name="RemoteBall" type="Node3D" parent="." unique_id=1093847562 node_paths=PackedStringArray("mapping")]
-script = ExtResource("6_ball")
-mapping = NodePath("../BoardMapping")
+[node name="VrPlayerInstance" parent="." unique_id=487555649 instance=ExtResource("5_w71tp")]
 
-[node name="PlayerInstance" parent="." unique_id=2112230451 instance=ExtResource("7_vxhcb")]
-transform = Transform3D(-0.98622066, 0, -0.16543528, 0, 1, 0, 0.16543528, 0, -0.98622066, -10.791588, 0.29187107, -22.612461)
-
-[node name="PlayerInstance2" parent="." unique_id=72088495 instance=ExtResource("7_vxhcb")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.080406, 0, -31.10115)
-
-[connection signal="input_event" from="XRInputReporter" to="NetworkTest" method="_on_xr_input"]
+[node name="PuppetPlayer" parent="." unique_id=2112230451 instance=ExtResource("6_xfa0t")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.702339, 0, -26.064796)
+speed = 10.0
+accel = 20.0
+deccel = 30.0
