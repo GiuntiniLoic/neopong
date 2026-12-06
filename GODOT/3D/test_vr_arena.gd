@@ -11,9 +11,6 @@ const BLUE_SPAWN_NORM := Vector2(0.92, 0.5)
 const RED_SPAWN_NORM := Vector2(0.08, 0.5)
 const SPAWN_HEIGHT: float = 0.2
 
-## Leave empty to use Network.DEFAULT_URL (ws://localhost:8081).
-@export var server_url: String
-
 @onready var board_mapping: BoardMapping = $BoardMapping
 
 var _local_player: VRPlayerInstance = null
@@ -29,9 +26,7 @@ func _ready() -> void:
 		for remote_id in Network.vr_players:
 			_spawn_remote_player(int(remote_id), str(Network.vr_players[remote_id]))
 	else:
-		if server_url != "":
-			Network.connect_to_server(server_url)
-		# Register as VR without specifying a team; the server assigns blue (1st) or red (2nd).
+		# Fallback if test-VR.tscn is launched directly without the waiting room.
 		Network.register("vr")
 
 
@@ -57,6 +52,7 @@ func _on_network_message(type: String, data: Dictionary) -> void:
 
 func _spawn_local_player(id: int, team: String) -> void:
 	if _local_player != null:
+		_local_player.configure(id, Network.server_url, team, board_mapping)
 		return
 	_local_player = VR_PLAYER_SCENE.instantiate() as VRPlayerInstance
 	add_child(_local_player)

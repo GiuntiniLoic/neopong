@@ -30,6 +30,7 @@ var role := "table"  ## "table" or "vr"
 var team := ""       ## "blue" or "red" (VR only)
 var registered := false  ## True once the server accepted our role (hello_ack).
 var vr_players: Dictionary = {}  ## Other connected VR clients: client_id (int) -> team (String)
+var vr_token: String = ""  ## Stable per-instance token so reconnects keep the same team/id.
 var debug := true
 
 var _socket := WebSocketPeer.new()
@@ -39,6 +40,7 @@ var _wants_connection := false
 
 
 func _ready() -> void:
+	vr_token = "%d-%d" % [Time.get_ticks_usec(), randi()]
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--server="):
 			server_url = arg.trim_prefix("--server=")
@@ -84,6 +86,8 @@ func _send_hello() -> void:
 	var data := {"role": role}
 	if team != "":
 		data["team"] = team
+	if role == "vr" and vr_token != "":
+		data["token"] = vr_token
 	_socket.send_text(JSON.stringify({"type": "hello", "data": data}))
 
 

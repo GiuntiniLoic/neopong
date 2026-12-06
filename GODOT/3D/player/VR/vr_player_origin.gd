@@ -3,13 +3,11 @@ extends XROrigin3D
 @onready var xr_camera: XRCamera3D = $XRCamera3D
 
 var _editor_camera_transform: Transform3D
-var _camera_forward_offset: float = 0.0
 var _camera_centered: bool = false
 
 
 func _ready() -> void:
 	_editor_camera_transform = xr_camera.transform
-	_camera_forward_offset = _editor_camera_transform.origin.z
 
 	var interface: XRInterface = XRServer.find_interface("OpenXR")
 	if interface:

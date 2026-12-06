@@ -6,7 +6,7 @@
 [ext_resource type="Script" uid="uid://bof4t6ny4ydxs" path="res://3D/xr_input_reporter.gd" id="3_exgap"]
 [ext_resource type="Script" uid="uid://n34g738ns2qp" path="res://3D/network_test.gd" id="4_vmvsa"]
 [ext_resource type="Script" uid="uid://cyjua6qkc7602" path="res://3D/player/VR/vr_player_sync.gd" id="5_sync"]
-[ext_resource type="Script" path="res://3D/player/VR/vr_player_instance.gd" id="6_vr_inst"]
+[ext_resource type="Script" uid="uid://dp87exre2erps" path="res://3D/player/VR/vr_player_instance.gd" id="6_vr_inst"]
 
 [node name="VrPlayerInstance" type="Node3D" unique_id=487555649]
 script = ExtResource("6_vr_inst")
@@ -25,12 +25,8 @@ current = true
 [node name="LeftHandController" type="XRController3D" parent="PuppetPlayer/XROrigin3D" unique_id=71718780]
 tracker = &"left_hand"
 
-[node name="LeftHandTarget" type="Marker3D" parent="PuppetPlayer/XROrigin3D/LeftHandController" unique_id=1381328981]
-
 [node name="RightHandController" type="XRController3D" parent="PuppetPlayer/XROrigin3D" unique_id=1070920050]
 tracker = &"right_hand"
-
-[node name="RightHandTarget" type="Marker3D" parent="PuppetPlayer/XROrigin3D/RightHandController" unique_id=242300634]
 
 [node name="VRPlayerInput" type="Node" parent="." unique_id=44260582 node_paths=PackedStringArray("xr_camera", "left_controller", "right_controller")]
 script = ExtResource("2_5altm")

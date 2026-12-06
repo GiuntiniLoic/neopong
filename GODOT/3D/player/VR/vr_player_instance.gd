@@ -10,7 +10,6 @@ var team: String = ""
 
 @onready var puppet_player: CharacterBody3D = $PuppetPlayer
 @onready var player_sync: VRPlayerSync = $VRPlayerSync
-@onready var network_test: Node = $NetworkTest
 
 
 ## Configures this local VR player using the identity assigned by the server.
@@ -23,6 +22,3 @@ func configure(assigned_id: int, url: String, assigned_team: String, mapping: Bo
 		puppet_player.set_team_color(team)
 	if player_sync and mapping != null:
 		player_sync.board_mapping = mapping
-	if network_test:
-		network_test.server_url = server_url
-		network_test.team = team
