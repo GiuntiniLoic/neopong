@@ -1,18 +1,15 @@
 [gd_scene format=3 uid="uid://bwhwu0on6g28x"]
 
 [ext_resource type="PackedScene" uid="uid://bcvh3t44eygyn" path="res://3D/player/puppet_player.tscn" id="1_tsnp0"]
-[ext_resource type="Script" uid="uid://bdc3w56lxkv3o" path="res://3D/player/VRPlayerInput.gd" id="2_5altm"]
-[ext_resource type="Script" uid="uid://dgjrnybfbslw3" path="res://3D/player/vr_player_origin.gd" id="2_exgap"]
+[ext_resource type="Script" uid="uid://bdc3w56lxkv3o" path="res://3D/player/inputs/VRPlayerInput.gd" id="2_5altm"]
+[ext_resource type="Script" uid="uid://dgjrnybfbslw3" path="res://3D/player/VR/vr_player_origin.gd" id="2_exgap"]
 [ext_resource type="Script" uid="uid://bof4t6ny4ydxs" path="res://3D/xr_input_reporter.gd" id="3_exgap"]
 [ext_resource type="Script" uid="uid://n34g738ns2qp" path="res://3D/network_test.gd" id="4_vmvsa"]
-[ext_resource type="Script" uid="uid://cyjua6qkc7602" path="res://3D/player/vr_player_sync.gd" id="5_sync"]
+[ext_resource type="Script" uid="uid://cyjua6qkc7602" path="res://3D/player/VR/vr_player_sync.gd" id="5_sync"]
 
 [node name="VrPlayerInstance" type="Node3D" unique_id=487555649]
 
 [node name="PuppetPlayer" parent="." unique_id=2112230451 node_paths=PackedStringArray("player_input") instance=ExtResource("1_tsnp0")]
-speed = 10.0
-accel = 20.0
-deccel = 30.0
 player_input = NodePath("../VRPlayerInput")
 
 [node name="XROrigin3D" type="XROrigin3D" parent="PuppetPlayer" unique_id=797896688]

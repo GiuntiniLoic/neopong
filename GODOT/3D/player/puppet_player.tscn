@@ -822,9 +822,6 @@ bind/20/pose = Transform3D(-0.95512927, -2.271136e-05, -0.29618934, -0.29618523,
 
 [node name="PuppetPlayer" type="CharacterBody3D" unique_id=2112230451]
 script = ExtResource("1_5k8u6")
-speed = null
-accel = null
-deccel = null
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1614835934]
 libraries/ = SubResource("AnimationLibrary_jmrjn")

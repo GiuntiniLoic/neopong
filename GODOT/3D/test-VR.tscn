@@ -3,7 +3,7 @@
 [ext_resource type="PackedScene" uid="uid://ba7s78y4c378o" path="res://3D/Assets/wall_flat.glb" id="2_b63tf"]
 [ext_resource type="Texture2D" uid="uid://djpdjlgfrloo3" path="res://3D/Assets/Materials/board_not_debug.png" id="2_lbaqn"]
 [ext_resource type="Script" uid="uid://wcv8h7eqlf7j" path="res://3D/board_mapping.gd" id="5_mapping"]
-[ext_resource type="PackedScene" uid="uid://bwhwu0on6g28x" path="res://3D/player/vr_player_instance.tscn" id="5_w71tp"]
+[ext_resource type="PackedScene" uid="uid://bwhwu0on6g28x" path="res://3D/player/VR/vr_player_instance.tscn" id="5_w71tp"]
 [ext_resource type="Script" uid="uid://dkky2e7n6goq5" path="res://3D/remote_ball.gd" id="6_ball"]
 [ext_resource type="PackedScene" uid="uid://bcvh3t44eygyn" path="res://3D/player/puppet_player.tscn" id="6_xfa0t"]
 
