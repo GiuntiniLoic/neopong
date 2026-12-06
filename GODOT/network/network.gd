@@ -21,7 +21,7 @@ signal message_received(type: String, data: Dictionary)
 const DEFAULT_URL := "ws://localhost:8081"
 const RECONNECT_DELAY := 2.0
 ## High-frequency messages that are not printed in debug mode (would flood the output).
-const QUIET_TYPES := ["ball_state", "bouncer_state", "player_state", "game_state", "power_gauge"]
+const QUIET_TYPES := ["ball_state", "bouncer_state", "player_state", "player_input", "game_state", "power_gauge"]
 
 var server_url := DEFAULT_URL
 var auto_reconnect := true

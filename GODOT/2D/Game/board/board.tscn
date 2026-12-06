@@ -39,6 +39,7 @@
 [ext_resource type="Texture2D" uid="uid://cseetwh1najba" path="res://2D/UI/Sprites/quitbtn.png" id="36_iptai"]
 [ext_resource type="Script" uid="uid://dgix000m1ciku" path="res://2D/Game/board/replay_button.gd" id="36_uwlmn"]
 [ext_resource type="Script" uid="uid://pqlegugvnjva" path="res://2D/Game/board/quit_button.gd" id="38_uwlmn"]
+[ext_resource type="PackedScene" uid="uid://bbg152hgve01t" path="res://2D/Game/player_tracker/player_tracker.tscn" id="40_wmlxn"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_cx5q7"]
 texture = ExtResource("7_m44qf")
@@ -1262,6 +1263,13 @@ position = Vector2(167, 357)
 
 [node name="vacuum_test_aim_position" type="Marker2D" parent="." unique_id=1271949457]
 position = Vector2(1128, 593)
+
+[node name="PlayerTracker" parent="." unique_id=286893190 instance=ExtResource("40_wmlxn")]
+position = Vector2(465, 511)
+
+[node name="PlayerTrackerRed" parent="." unique_id=286893191 instance=ExtResource("40_wmlxn")]
+position = Vector2(815, 511)
+team = "red"
 
 [connection signal="match_started" from="." to="RebondisseurZoneBleu" method="_on_board_match_started"]
 [connection signal="match_started" from="." to="RebondisseurZoneRouge" method="_on_board_match_started"]

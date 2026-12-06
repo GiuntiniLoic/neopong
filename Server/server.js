@@ -32,6 +32,7 @@ const ROUTES = {
     obstacle_destroyed: { from: ['vr'], to: 'others' },
 
     // VR -> other headset only
+    player_input:       { from: ['vr'], to: 'other_vr' },    // move, look yaw, hand IK targets
     player_anim:        { from: ['vr'], to: 'other_vr' },    // ragdoll, walk, run, punch...
 
     // Table -> VR headsets (for now the table owns the powers, see PROTOCOL.md)
@@ -45,6 +46,7 @@ const STORED = {
     ball_state:    () => 'ball',
     bouncer_state: (d) => d.team,
     player_state:  (d) => d.team,
+    player_input:  (d) => d.team,
     player_anim:   (d) => d.team,
     power_gauge:   (d) => d.team,
 };
