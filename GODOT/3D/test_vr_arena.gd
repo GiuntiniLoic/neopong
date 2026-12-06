@@ -23,10 +23,16 @@ var _remote_players: Dictionary = {}  # client_id (int) -> ServerPlayerInstance
 func _ready() -> void:
 	Network.message_received.connect(_on_network_message)
 
-	if server_url != "":
-		Network.connect_to_server(server_url)
-	# Register as VR without specifying a team; the server assigns blue (1st) or red (2nd).
-	Network.register("vr")
+	if Network.registered:
+		# Arrived from the waiting room already connected and registered.
+		_spawn_local_player(Network.client_id, Network.team)
+		for remote_id in Network.vr_players:
+			_spawn_remote_player(int(remote_id), str(Network.vr_players[remote_id]))
+	else:
+		if server_url != "":
+			Network.connect_to_server(server_url)
+		# Register as VR without specifying a team; the server assigns blue (1st) or red (2nd).
+		Network.register("vr")
 
 
 func _on_network_message(type: String, data: Dictionary) -> void:

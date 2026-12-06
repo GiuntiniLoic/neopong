@@ -29,6 +29,7 @@ var client_id := -1  ## Id given by the server in the "welcome" message.
 var role := "table"  ## "table" or "vr"
 var team := ""       ## "blue" or "red" (VR only)
 var registered := false  ## True once the server accepted our role (hello_ack).
+var vr_players: Dictionary = {}  ## Other connected VR clients: client_id (int) -> team (String)
 var debug := true
 
 var _socket := WebSocketPeer.new()
@@ -131,6 +132,7 @@ func _process(delta: float) -> void:
 						% [_socket.get_close_code(), _socket.get_close_reason()])
 				client_id = -1
 				registered = false
+				vr_players.clear()
 				disconnected_from_server.emit()
 
 	match state:
@@ -160,7 +162,16 @@ func _handle_packet(text: String) -> void:
 		"hello_ack":
 			client_id = int(data.get("id", client_id))
 			team = str(data.get("team", "")) if data.get("team") != null else ""
+			vr_players.clear()
 			registered = true
+		"client_joined":
+			if data.get("role") == "vr":
+				var joined_id: int = int(data.get("id", -1))
+				if joined_id != -1 and joined_id != client_id:
+					vr_players[joined_id] = str(data.get("team", ""))
+		"client_left":
+			if data.get("role") == "vr":
+				vr_players.erase(int(data.get("id", -1)))
 		"error":
 			push_warning("[Network] Server error: %s" % data.get("message", ""))
 

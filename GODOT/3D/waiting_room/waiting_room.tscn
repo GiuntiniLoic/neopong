@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://coerdjqxvfpke"]
 
 [ext_resource type="PackedScene" uid="uid://bwhwu0on6g28x" path="res://3D/player/VR/vr_player_instance.tscn" id="1_ynem4"]
+[ext_resource type="Script" uid="uid://daj0kc5n0frtm" path="res://3D/waiting_room/waiting_room.gd" id="2_wait"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_1xdq2"]
 size = Vector3(10, 0.5, 10)
@@ -9,6 +10,7 @@ size = Vector3(10, 0.5, 10)
 size = Vector3(10, 0.5, 10)
 
 [node name="WaitingRoom" type="Node3D" unique_id=363494680]
+script = ExtResource("2_wait")
 
 [node name="VrPlayerInstance" parent="." unique_id=487555649 instance=ExtResource("1_ynem4")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.382056, 0)
