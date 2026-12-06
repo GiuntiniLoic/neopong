@@ -158,6 +158,8 @@ func _handle_packet(text: String) -> void:
 			client_id = int(data.get("id", -1))
 			_send_hello()
 		"hello_ack":
+			client_id = int(data.get("id", client_id))
+			team = str(data.get("team", "")) if data.get("team") != null else ""
 			registered = true
 		"error":
 			push_warning("[Network] Server error: %s" % data.get("message", ""))

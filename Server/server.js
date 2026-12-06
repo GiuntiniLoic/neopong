@@ -219,11 +219,23 @@ const HANDLERS = {
         if (role !== 'table' && role !== 'vr') {
             return send(socket, 'error', { message: `Unknown role '${role}'` });
         }
-        if (role === 'vr' && !TEAMS.includes(team)) {
-            return send(socket, 'error', { message: "A VR client needs a team: 'blue' or 'red'" });
+
+        let assignedTeam = null;
+        if (role === 'vr') {
+            // Assign the first free team: 1st VR player -> blue, 2nd -> red.
+            const taken = new Set(
+                [...server.clients]
+                    .filter((c) => c !== socket && c.role === 'vr' && c.team)
+                    .map((c) => c.team)
+            );
+            assignedTeam = TEAMS.find((t) => !taken.has(t)) ?? null;
+            if (!assignedTeam) {
+                return send(socket, 'error', { message: 'Both VR teams (blue and red) are already taken' });
+            }
         }
+
         socket.role = role;
-        socket.team = role === 'vr' ? team : null;
+        socket.team = assignedTeam;
         console.log(`Client #${socket.id} is ${role}${socket.team ? ` (${socket.team})` : ''}`);
 
         send(socket, 'hello_ack', { id: socket.id, role, team: socket.team });
@@ -233,6 +245,13 @@ const HANDLERS = {
             for (const item of items.values()) send(socket, 'item_spawned', item);
         }
         sendStoredState(socket);
+
+        // Notify the new client about already-connected VR players, and vice versa
+        for (const client of server.clients) {
+            if (client !== socket && client.role === 'vr') {
+                send(socket, 'client_joined', { id: client.id, role: client.role, team: client.team });
+            }
+        }
         sendTo((c) => c !== socket, 'client_joined', { id: socket.id, role, team: socket.team });
     },
 

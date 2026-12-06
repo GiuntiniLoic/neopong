@@ -6,8 +6,10 @@
 [ext_resource type="Script" uid="uid://bof4t6ny4ydxs" path="res://3D/xr_input_reporter.gd" id="3_exgap"]
 [ext_resource type="Script" uid="uid://n34g738ns2qp" path="res://3D/network_test.gd" id="4_vmvsa"]
 [ext_resource type="Script" uid="uid://cyjua6qkc7602" path="res://3D/player/VR/vr_player_sync.gd" id="5_sync"]
+[ext_resource type="Script" path="res://3D/player/VR/vr_player_instance.gd" id="6_vr_inst"]
 
 [node name="VrPlayerInstance" type="Node3D" unique_id=487555649]
+script = ExtResource("6_vr_inst")
 
 [node name="PuppetPlayer" parent="." unique_id=2112230451 node_paths=PackedStringArray("player_input") instance=ExtResource("1_tsnp0")]
 player_input = NodePath("../VRPlayerInput")

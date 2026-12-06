@@ -41,11 +41,15 @@ func _physics_process(delta: float) -> void:
 
 
 func _send_player_input() -> void:
+	var world_forward: Vector3 = _get_facing_forward()
+	world_forward.y = 0.0
+	var world_yaw: float = atan2(world_forward.x, world_forward.z) if world_forward.length_squared() > 0.0001 else 0.0
+
 	Network.send_message("player_input", {
 		"team": Network.team,
 		"move_x": snappedf(player_input.move_direction.x, 0.001),
 		"move_y": snappedf(player_input.move_direction.y, 0.001),
-		"rot": snappedf(player_input.player_rotation, 0.001),
+		"rot": snappedf(world_yaw, 0.001),
 		"left_hand": [
 			snappedf(player_input.left_hand_position.x, 0.001),
 			snappedf(player_input.left_hand_position.y, 0.001),

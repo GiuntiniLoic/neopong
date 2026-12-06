@@ -30,9 +30,12 @@ func _ready() -> void:
 	Network.disconnected_from_server.connect(_refresh)
 	NetworkBridge.server_message_received.connect(_on_server_message)
 
-	if server_url != "":
-		Network.connect_to_server(server_url)
-	Network.register("vr", team)
+	if not Network.registered:
+		if server_url != "":
+			Network.connect_to_server(server_url)
+		Network.register("vr", team)
+	else:
+		_last_received = "registered as %s %s (id %d)" % [Network.role, Network.team, Network.client_id]
 	_refresh()
 
 

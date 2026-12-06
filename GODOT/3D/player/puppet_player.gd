@@ -1,5 +1,10 @@
 extends CharacterBody3D
 
+const TEAM_COLORS := {
+	"blue": Color(0.2, 0.45, 1.0),
+	"red": Color(1.0, 0.25, 0.25),
+}
+
 @export var speed: float = 10.0
 @export var accel: float = 20.0
 @export var deccel: float = 30.0
@@ -8,6 +13,7 @@ extends CharacterBody3D
 
 @onready var animation_player: AnimationPlayer = $AnimationPlayer
 @onready var skeleton: Skeleton3D = $Skeleton3D
+@onready var mesh_instance: MeshInstance3D = $Skeleton3D/SM_StickMan
 @onready var collision_shape: CollisionShape3D = $CollisionShape3D
 @onready var left_hand_target: Marker3D = $LeftHandTarget
 @onready var right_hand_target: Marker3D = $RightHandTarget
@@ -17,6 +23,15 @@ extends CharacterBody3D
 
 func _ready() -> void:
 	animation_player.play("vr_idle")
+
+
+## Tints the character mesh to match its server-assigned team ("blue" or "red").
+func set_team_color(team: String) -> void:
+	if mesh_instance == null:
+		return
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = TEAM_COLORS.get(team, Color.WHITE)
+	mesh_instance.material_override = mat
 
 
 func _update_character_facing() -> void:
