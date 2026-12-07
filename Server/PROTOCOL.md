@@ -51,7 +51,7 @@ vertical axis (0 = facing the top of the board).
 | `ball_state` | `{ x, y, vx, vy }` | Relayed to VR. ~20 Hz while the ball moves. |
 | `bouncer_state` | `{ team, active, p1: [x, y], p2: [x, y] }` | Relayed to VR. ~20 Hz while active, once when it becomes inactive. |
 | `power_gauge` | `{ team, value }` (0..1) | Relayed to VR, ~4 Hz when it changes. |
-| `power_activate` | `{ team, power: "slingshot" \| "vacuum" }` | Relayed to VR when a power button is pressed. |
+| `power_activate` | `{ team, power: "slingshot" \| "vacuum" }` | Relayed to VR when a power is activated by a headset button (X = slingshot, Y = vacuum). |
 
 ### VR -> others
 
@@ -63,7 +63,7 @@ vertical axis (0 = facing the top of the board).
 | `obstacle_moved` | `{ id, x, y, rot }` | table + other VR |
 | `obstacle_destroyed` | `{ id }` | table + other VR |
 | `item_collected` | `{ id }` | server (first one wins) -> `item_removed` to everyone |
-| `xr_input` | `{ player_id, hand, input, type, value, timestamp_ms }` (sent by `XRInputReporter` via `NetworkBridge`) | server answers `xr_input_ack` for presses/releases, relayed to table + other VR |
+| `xr_input` | `{ player_id, hand, input, type, value, timestamp_ms }` (sent by `XRInputReporter` via `NetworkBridge`) | server answers `xr_input_ack` for presses/releases, relayed to table + other VR. **The table uses it:** left-hand buttons activate a power of the sender's team: X (`ax_button`) = slingshot (gauge at least half full), Y (`by_button`) = vacuum (gauge full). |
 | `server_ping_ack` | `{ id }` | server (answer to `server_ping`, logs the round-trip time) |
 
 ### Server -> clients

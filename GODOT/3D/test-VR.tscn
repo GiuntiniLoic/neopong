@@ -9,9 +9,16 @@
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6ivru"]
 albedo_texture = ExtResource("2_lbaqn")
 
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5wdvn"]
+transparency = 1
+albedo_color = Color(0.21176471, 0.32941177, 0.43529412, 0.78431374)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wxr5f"]
+transparency = 1
+albedo_color = Color(0.40784314, 0.23137255, 0.23921569, 0.78431374)
+
 [node name="TestVr" type="Node3D" unique_id=917648901]
 script = ExtResource("7_arena")
-server_url = "ws://192.168.1.234:8081"
 
 [node name="wall_flat4" parent="." unique_id=1400463355 instance=ExtResource("2_b63tf")]
 transform = Transform3D(-1, 0, 7.86805e-06, 0, 1, 0, -8.742278e-08, 0, -90, 36, 2, -63)
@@ -42,3 +49,13 @@ script = ExtResource("5_mapping")
 board_floor = NodePath("../CSGBox3D")
 flip_x = true
 flip_y = true
+
+[node name="BluePrivateZoneWall" type="CSGBox3D" parent="." unique_id=299090597]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -101.628975)
+material_override = SubResource("StandardMaterial3D_5wdvn")
+size = Vector3(72, 4, 2)
+
+[node name="RedPrivateZoneWall" type="CSGBox3D" parent="." unique_id=262416140]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -26.56617)
+material_override = SubResource("StandardMaterial3D_wxr5f")
+size = Vector3(72, 4, 2)

@@ -39,10 +39,12 @@ func _ready() -> void:
 
 
 ## Connects a power button so its activation is sent to the server.
+## Buttons with a `power_activated` signal (slingshot) report successful activations only,
+## whether they come from the table or from a headset. The others use `pressed`.
 func watch_power_button(button: BaseButton, team: String, power: String) -> void:
-	button.pressed.connect(func():
+	var signal_name := "power_activated" if button.has_signal("power_activated") else "pressed"
+	button.connect(signal_name, func():
 		_send("power_activate", {"team": team, "power": power}))
-
 
 func _physics_process(delta: float) -> void:
 	if not Network.is_connected_to_server():
