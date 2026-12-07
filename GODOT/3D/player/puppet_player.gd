@@ -8,6 +8,8 @@ const TEAM_COLORS := {
 @export var speed: float = 10.0
 @export var accel: float = 25.0
 @export var deccel: float = 40.0
+@export var boost_speed_multiplier: float = 1.75
+@export var default_boost_duration: float = 5.0
 
 @export var knockback_blend: float = 0.5 # 0.0 = pure hitbox direction, 1.0 = pure away-from-hitbox
 @export var upward_force: float = 4.0
@@ -15,6 +17,8 @@ const TEAM_COLORS := {
 @export var player_input:PlayerInput
 
 @export var stun_lenght := 1.5
+
+var _boost_time_left: float = 0.0
 
 @onready var animation_player: AnimationPlayer = $AnimationPlayer
 @onready var skeleton: Skeleton3D = $Skeleton3D
@@ -41,13 +45,30 @@ func set_team_color(team: String) -> void:
 	mesh_instance.material_override = mat
 
 
+## Activates a temporary speed boost on this player for `duration` seconds.
+func activate_speed_boost(duration: float = default_boost_duration) -> void:
+	_boost_time_left = maxf(_boost_time_left, duration)
+
+
+## Clears any active speed boost (e.g. on match reset).
+func clear_speed_boost() -> void:
+	_boost_time_left = 0.0
+
+
 func _update_character_facing() -> void:
 	skeleton.rotation.y = player_input.player_rotation
 
 
 func _physics_process(delta: float) -> void:
+	if _boost_time_left > 0.0:
+		_boost_time_left = maxf(0.0, _boost_time_left - delta)
+
 	if not player_input:
 		return
+
+	var active_multiplier: float = boost_speed_multiplier if _boost_time_left > 0.0 else 1.0
+	var current_speed: float = speed * active_multiplier
+	var current_accel: float = accel * active_multiplier
 
 	_update_character_facing()
 
@@ -72,8 +93,8 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, 0.0, deccel * delta)
 	else:
 		animation_player.play("vr_run")
-		velocity.x = move_toward(velocity.x, direction.x * speed, accel * delta)
-		velocity.z = move_toward(velocity.z, direction.z * speed, accel * delta)
+		velocity.x = move_toward(velocity.x, direction.x * current_speed, current_accel * delta)
+		velocity.z = move_toward(velocity.z, direction.z * current_speed, current_accel * delta)
 		
 
 	if not is_on_floor():
