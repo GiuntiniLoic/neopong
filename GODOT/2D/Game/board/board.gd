@@ -121,7 +121,6 @@ func _setup_online() -> void:
 
 	# Shown while the server is unreachable (the match cannot start without it)
 	_status_label = Label.new()
-	_status_label.text = "Waiting for the server (%s)..." % Network.server_url
 	_status_label.add_theme_font_size_override("font_size", 32)
 	_status_label.position = Vector2(20, 20)
 	$CanvasLayer.add_child(_status_label)
@@ -130,12 +129,14 @@ func _setup_online() -> void:
 	Network.message_received.connect(_on_network_message)
 	Network.connected_to_server.connect(_update_status_label)
 	Network.disconnected_from_server.connect(_update_status_label)
+	Network.status_changed.connect(_update_status_label)
 	_update_status_label()
 
 
 func _update_status_label() -> void:
 	if _status_label:
 		_status_label.visible = not Network.is_connected_to_server()
+		_status_label.text = "Waiting for the server: %s" % Network.get_status_text()
 
 
 func _on_network_message(type: String, data: Dictionary) -> void:

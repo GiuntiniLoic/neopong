@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://cc2jrac8flt2c" path="res://3D/items/item_box.gd" id="1_script"]
+[ext_resource type="Material" path="res://3D/items/item_box_material.tres" id="2_material"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_cube"]
+material = ExtResource("2_material")
+size = Vector3(1.2, 1.2, 1.2)
+
+[node name="ItemBox" type="Node3D" unique_id=1630495512]
+script = ExtResource("1_script")
+
+[node name="Spinner" type="Node3D" parent="." unique_id=1952403718]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
+
+[node name="Tilt" type="Node3D" parent="Spinner" unique_id=1186730255]
+transform = Transform3D(0.8660254, -0.5, 0, 0.4330127, 0.75, -0.5, 0.25, 0.4330127, 0.8660254, 0, 0, 0)
+
+[node name="Cube" type="MeshInstance3D" parent="Spinner/Tilt" unique_id=1774020936]
+cast_shadow = 0
+mesh = SubResource("BoxMesh_cube")
+
+[node name="QuestionMark" type="Label3D" parent="." unique_id=1309258617]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
+pixel_size = 0.0045
+billboard = 2
+alpha_cut = 1
+outline_modulate = Color(0, 0, 0, 0.6)
+text = "?"
+font_size = 160
+outline_size = 24

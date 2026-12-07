@@ -5,6 +5,8 @@
 [ext_resource type="Script" uid="uid://wcv8h7eqlf7j" path="res://3D/board_mapping.gd" id="5_mapping"]
 [ext_resource type="PackedScene" uid="uid://cts4hwqk6nngi" path="res://3D/game/ball/remote_ball.tscn" id="5_w71tp"]
 [ext_resource type="Script" uid="uid://c63xedkdjtehd" path="res://3D/test_vr_arena.gd" id="7_arena"]
+[ext_resource type="PackedScene" uid="uid://d27ebraycfd13" path="res://3D/Assets/rebondisseur_vr.tscn" id="8_eghe6"]
+[ext_resource type="Script" path="res://3D/items/board_items.gd" id="8_items"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6ivru"]
 albedo_texture = ExtResource("2_lbaqn")
@@ -58,4 +60,14 @@ material_override = SubResource("StandardMaterial3D_wxr5f")
 size = Vector3(72, 4, 2)
 
 [node name="RemoteBall" parent="." unique_id=1151017322 node_paths=PackedStringArray("mapping") instance=ExtResource("5_w71tp")]
+mapping = NodePath("../BoardMapping")
+
+[node name="RebondisseurBlue" parent="." unique_id=1105650794 node_paths=PackedStringArray("mapping") instance=ExtResource("8_eghe6")]
+mapping = NodePath("../BoardMapping")
+
+[node name="RebondisseurRed" parent="." unique_id=1758384500 node_paths=PackedStringArray("mapping") instance=ExtResource("8_eghe6")]
+mapping = NodePath("../BoardMapping")
+team = "red"
+[node name="BoardItems" type="Node3D" parent="." unique_id=1520846379 node_paths=PackedStringArray("mapping")]
+script = ExtResource("8_items")
 mapping = NodePath("../BoardMapping")
