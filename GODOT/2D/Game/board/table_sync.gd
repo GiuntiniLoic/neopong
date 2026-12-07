@@ -4,7 +4,8 @@ class_name TableSync
 ## Created by board.gd when the game runs online (not in demo mode).
 ##
 ## Sends:    ball_state, bouncer_state, power_gauge, power_activate
-## Receives: player_state, obstacle_*, item_removed (drawn as a simple overlay)
+## Receives: player_state, item_removed (VR players drawn as a simple overlay;
+## the obstacles have their own scene, see 2D/Game/obstacle/)
 ##
 ## Positions are exchanged in normalized board coordinates: (0,0) = top-left
 ## of the board, (1,1) = bottom-right, whatever the screen resolution.
@@ -30,7 +31,6 @@ var _last_gauge := {"blue": -1.0, "red": -1.0}
 
 # What the headsets sent, drawn on top of the board
 var _vr_players := {}   # team -> { position: Vector2, rot: float }
-var _obstacles := {}    # id -> { position: Vector2, rot: float }
 
 
 func _ready() -> void:
@@ -135,14 +135,6 @@ func _on_network_message(type: String, data: Dictionary) -> void:
 		"client_left":
 			if data.get("role") == "vr":
 				_vr_players.erase(data.get("team", ""))
-		"obstacle_placed", "obstacle_moved":
-			var previous: Dictionary = _obstacles.get(data.get("id"), {})
-			_obstacles[data.get("id")] = {
-				"position": from_board(data.get("x", 0.0), data.get("y", 0.0)) if data.has("x") else previous.get("position", Vector2.ZERO),
-				"rot": float(data.get("rot", previous.get("rot", 0.0))),
-			}
-		"obstacle_destroyed":
-			_obstacles.erase(data.get("id"))
 		"item_removed":
 			if data.has("team"):
 				print("[Table] %s player collected a %s" % [data.team, data.get("kind", "item")])
@@ -151,13 +143,9 @@ func _on_network_message(type: String, data: Dictionary) -> void:
 	queue_redraw()
 
 
-## Placeholder visuals until real sprites exist: obstacles as grey squares,
+## Placeholder visuals until real sprites exist:
 ## VR players as team-colored circles with a line showing where they look.
 func _draw() -> void:
-	for obstacle in _obstacles.values():
-		draw_set_transform(obstacle.position, obstacle.rot)
-		draw_rect(Rect2(-15, -15, 30, 30), Color(0.6, 0.6, 0.6, 0.9))
-	draw_set_transform(Vector2.ZERO)
 	for team in _vr_players:
 		var player: Dictionary = _vr_players[team]
 		var color: Color = TEAM_COLORS.get(team, Color.WHITE)

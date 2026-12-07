@@ -23,13 +23,26 @@ const SPAWN_INTERVAL_MS = Number(process.env.SPAWN_INTERVAL ?? 8000);  // delay 
 const ITEM_RULES = {
     obstacle_box: { max: 2, intervalMs: SPAWN_INTERVAL_MS },
 };
-const FIRST_SPAWN_DELAY_MS = 3000;
+const FIRST_SPAWN_DELAY_MS = 3000;   // first items appear 3 s after "GO!"
 
 // Inventories (issue #7, task 4.2): each VR team has INVENTORY_SLOTS slots, each
 // holding one obstacle. Picking up an item box puts a random obstacle from
 // OBSTACLE_KINDS in the first free slot; a full inventory refuses the box.
 const INVENTORY_SLOTS = 2;
-const OBSTACLE_KINDS = ['obstacle'];   // one generic kind until the obstacles are designed   // first items appear 3 s after "GO!"
+const OBSTACLE_KINDS = ['obstacle'];   // one generic kind until the obstacles are designed
+
+// Obstacles placed by the VR players (issue #7, task 4.3). The server owns them: it checks
+// the request, takes the obstacle out of the inventory, counts the ball's hits (reported by
+// the table, which simulates the ball) and removes them after OBSTACLE_MAX_HITS hits or
+// OBSTACLE_LIFETIME_MS, whichever comes first.
+const OBSTACLE_MAX_HITS = 2;
+const OBSTACLE_LIFETIME_MS = Number(process.env.OBSTACLE_LIFETIME ?? 15000);
+// Square obstacles, axis-aligned. Keep in sync with the scenes:
+// GODOT/3D/obstacles/obstacle_block.tscn (6 m) and GODOT/2D/Game/obstacle/obstacle_block_2d.tscn (60 px).
+const OBSTACLE_SIZE_M = 6;
+const OBSTACLE_AREA = { minX: 0.21, maxX: 0.79, minY: 0, maxY: 1 };  // middle field, between the camp walls
+const OBSTACLE_MIN_GAP_M = 1;        // free space required between two obstacles
+const BALL_RADIUS_M = 2.1;
 
 // Where items can spawn, in board coordinates (0..1). x runs along the 128 m of the
 // floor, y across its 72 m. The camps end at the walls in test-VR.tscn
@@ -53,9 +66,6 @@ const ROUTES = {
 
     // VR -> table + other headset
     player_state:       { from: ['vr'], to: 'others' },      // position, rotation, hands
-    obstacle_placed:    { from: ['vr'], to: 'others' },
-    obstacle_moved:     { from: ['vr'], to: 'others' },
-    obstacle_destroyed: { from: ['vr'], to: 'others' },
 
     // VR -> other headset only
     player_input:       { from: ['vr'], to: 'other_vr' },    // move, look yaw, hand IK targets
@@ -77,7 +87,8 @@ const STORED = {
     power_gauge:   (d) => d.team,
 };
 const stored = new Map();         // "type:key" -> { type, data, sender }
-const obstacles = new Map();      // obstacle id -> { data, sender }
+const placedObstacles = new Map(); // obstacle id -> { id, team, kind, x, y, hp, expiresAt }
+let nextObstacleId = 1;
 
 // ---------------------------------------------------------------------------
 // Server-owned state: game (timer, scores, phase) and board items (spawning)
@@ -149,24 +160,21 @@ function setPhase(phase, durationS = 0) {
     game.phase = phase;
     game.endsAt = Date.now() + durationS * 1000;
     console.log(`Phase -> ${phase}`);
-    if (phase !== 'playing') clearItems();
+    if (phase !== 'playing') {
+        clearItems();
+        clearObstacles();
+    }
     broadcastGameState();
 }
 
 function clearStoredState() {
     stored.clear();
-    obstacles.clear();
 }
 
-/** Stores a relayed message (see STORED) or updates the obstacle list. */
+/** Stores a relayed message (see STORED). */
 function storeRelayed(type, data, sender) {
     if (STORED[type]) {
         stored.set(`${type}:${STORED[type](data)}`, { type, data, sender });
-    } else if (type === 'obstacle_placed' || type === 'obstacle_moved') {
-        const previous = obstacles.get(data.id)?.data ?? {};
-        obstacles.set(data.id, { data: { ...previous, ...data }, sender });
-    } else if (type === 'obstacle_destroyed') {
-        obstacles.delete(data.id);
     }
 }
 
@@ -175,17 +183,90 @@ function sendStoredState(socket) {
     for (const { type, data, sender } of stored.values()) {
         if (sender !== socket && targetFilter(ROUTES[type].to, sender)(socket)) send(socket, type, data);
     }
-    for (const { data, sender } of obstacles.values()) {
-        if (sender !== socket && targetFilter(ROUTES.obstacle_placed.to, sender)(socket)) {
-            send(socket, 'obstacle_placed', data);
-        }
-    }
+    for (const obstacle of placedObstacles.values()) send(socket, 'obstacle_placed', obstacleMessage(obstacle));
 }
 
 /** Forgets what a disconnected client sent (its player, its bouncers...). */
 function forgetSender(socket) {
     for (const [key, entry] of stored) {
         if (entry.sender === socket) stored.delete(key);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Obstacles (task 4.3)
+// ---------------------------------------------------------------------------
+function obstacleMessage(obstacle) {
+    return {
+        id: obstacle.id, team: obstacle.team, kind: obstacle.kind,
+        x: obstacle.x, y: obstacle.y, size_m: OBSTACLE_SIZE_M,
+        hp: obstacle.hp, max_hp: OBSTACLE_MAX_HITS,
+        lifetime_ms: OBSTACLE_LIFETIME_MS,
+        remaining_ms: Math.max(0, obstacle.expiresAt - Date.now()),
+    };
+}
+
+/** Moves a requested position inside OBSTACLE_AREA, so the whole box stays in the field. */
+function clampObstaclePosition(x, y) {
+    const halfX = OBSTACLE_SIZE_M / 2 / BOARD_SIZE_M.x;
+    const halfY = OBSTACLE_SIZE_M / 2 / BOARD_SIZE_M.y;
+    const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+    return {
+        x: +clamp(x, OBSTACLE_AREA.minX + halfX, OBSTACLE_AREA.maxX - halfX).toFixed(3),
+        y: +clamp(y, OBSTACLE_AREA.minY + halfY, OBSTACLE_AREA.maxY - halfY).toFixed(3),
+    };
+}
+
+/** Distance in meters from a board point to the edge of an obstacle placed at `pos` (0 inside). */
+function distanceToObstacleM(pos, point) {
+    const half = OBSTACLE_SIZE_M / 2;
+    const dx = Math.max(Math.abs(point.x - pos.x) * BOARD_SIZE_M.x - half, 0);
+    const dy = Math.max(Math.abs(point.y - pos.y) * BOARD_SIZE_M.y - half, 0);
+    return Math.hypot(dx, dy);
+}
+
+/** Why an obstacle cannot be placed at `pos`, or null if it can. */
+function obstaclePlacementProblem(pos) {
+    for (const other of placedObstacles.values()) {
+        const apart = OBSTACLE_SIZE_M + OBSTACLE_MIN_GAP_M;
+        if (Math.abs(other.x - pos.x) * BOARD_SIZE_M.x < apart && Math.abs(other.y - pos.y) * BOARD_SIZE_M.y < apart) {
+            return 'too_close_to_obstacle';
+        }
+    }
+    const ball = stored.get('ball_state:ball')?.data;
+    // Margin: the ball moves ~1.5 m between two ball_state updates
+    if (ball && distanceToObstacleM(pos, ball) < BALL_RADIUS_M + 3) return 'ball_in_the_way';
+    for (const [key, entry] of stored) {
+        if (key.startsWith('player_state:') && distanceToObstacleM(pos, entry.data) < 0.5) return 'player_in_the_way';
+    }
+    return null;
+}
+
+function createObstacle(team, kind, pos) {
+    const obstacle = {
+        id: nextObstacleId++, team, kind, x: pos.x, y: pos.y,
+        hp: OBSTACLE_MAX_HITS, expiresAt: Date.now() + OBSTACLE_LIFETIME_MS,
+    };
+    placedObstacles.set(obstacle.id, obstacle);
+    broadcast('obstacle_placed', obstacleMessage(obstacle));
+    console.log(`${team} placed obstacle #${obstacle.id} at (${pos.x}, ${pos.y})`);
+    return obstacle;
+}
+
+/** reason: 'hits' (ball), 'expired' (lifetime over) or 'cleared' (match over / reset). */
+function destroyObstacle(id, reason) {
+    if (!placedObstacles.delete(id)) return;
+    broadcast('obstacle_destroyed', { id, reason });
+    if (reason !== 'cleared') console.log(`Obstacle #${id} destroyed (${reason})`);
+}
+
+function clearObstacles() {
+    for (const id of [...placedObstacles.keys()]) destroyObstacle(id, 'cleared');
+}
+
+function expireObstacles(now) {
+    for (const obstacle of [...placedObstacles.values()]) {
+        if (now >= obstacle.expiresAt) destroyObstacle(obstacle.id, 'expired');
     }
 }
 
@@ -297,6 +378,7 @@ setInterval(() => {
     if (game.phase === 'playing') {
         updateSpawns(now);
     }
+    expireObstacles(now);
 }, 100);
 
 // ---------------------------------------------------------------------------
@@ -424,15 +506,10 @@ const HANDLERS = {
     /**
      * VR: a controller event from XRInputReporter
      * { player_id, hand, input, type: pressed|released|float|vector2, value, timestamp_ms }.
-     * Button presses/releases are logged and acknowledged (the headset vibrates),
-     * analog values are only relayed. Everything is relayed to the other clients.
+     * Relayed to the other clients (the table uses it, see board.gd).
      */
     xr_input(socket, data) {
         if (socket.role !== 'vr') return;
-        if (data.type === 'pressed' || data.type === 'released') {
-            console.log(`[VR ${socket.team}] ${data.hand} ${data.input} ${data.type}`);
-            send(socket, 'xr_input_ack', { hand: data.hand, input: data.input, type: data.type });
-        }
         sendTo((c) => c.role && c !== socket, 'xr_input', { ...data, from: socket.id, team: socket.team });
     },
 
@@ -441,6 +518,39 @@ const HANDLERS = {
         const sentAt = pendingPings.get(id);
         const delay = sentAt ? ` in ${Date.now() - sentAt} ms` : '';
         console.log(`[VR ${socket.team ?? '?'}] answered ping #${id}${delay}`);
+    },
+
+    /**
+     * VR: places an obstacle from its inventory at a board position { x, y } (0..1).
+     * The position is moved inside the middle field if needed. Refused (the obstacle
+     * stays in the inventory) if it would overlap another obstacle, the ball or a player.
+     */
+    obstacle_place_request(socket, { x, y }) {
+        if (socket.role !== 'vr') return;
+        const refuse = (reason) => send(socket, 'obstacle_place_refused', { reason });
+        const slots = inventories[socket.team];
+        const slot = slots.findLastIndex((content) => content !== null);
+        if (slot === -1) return refuse('empty_inventory');
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return refuse('bad_position');
+
+        const pos = clampObstaclePosition(x, y);
+        const problem = obstaclePlacementProblem(pos);
+        if (problem) return refuse(problem);
+
+        const { kind } = slots[slot];
+        slots[slot] = null;           // the last filled slot is used first
+        broadcastInventory(socket.team);
+        createObstacle(socket.team, kind, pos);
+    },
+
+    /** Table: the ball hit an obstacle (the table simulates the ball). */
+    obstacle_hit(socket, { id }) {
+        if (socket.role !== 'table') return;
+        const obstacle = placedObstacles.get(id);
+        if (!obstacle) return;
+        obstacle.hp -= 1;
+        if (obstacle.hp <= 0) return destroyObstacle(id, 'hits');
+        broadcast('obstacle_hit', { id, hp: obstacle.hp, max_hp: OBSTACLE_MAX_HITS });
     },
 
     /** VR: asks for the inventories again (the inventory display was just created). */
@@ -548,6 +658,9 @@ const COMMANDS = {
         console.log('  inventory       show both teams\' inventories');
         console.log('  give <team>     put an obstacle in a team\'s inventory');
         console.log('  empty           empty both inventories');
+        console.log('  place <team> <x> <y>  place an obstacle (0..1) without the inventory');
+        console.log('  hit <id>        as if the ball hit obstacle <id>');
+        console.log('  obstacles       list the placed obstacles');
         console.log('  clients         list connected clients');
         console.log('  reset           back to the lobby, scores at 0');
     },
@@ -598,6 +711,32 @@ const COMMANDS = {
         emptyInventories();
         for (const team of TEAMS) broadcastInventory(team);
         console.log('Inventories emptied');
+    },
+    /** place <team> <x> <y>: places an obstacle without using the inventory, to test. */
+    place(args = '') {
+        const [team, a, b] = args.split(' ');
+        const x = Number(a), y = Number(b);
+        if (!TEAMS.includes(team) || Number.isNaN(x) || Number.isNaN(y)) return console.log('Usage: place blue|red <x> <y> (0..1)');
+        const pos = clampObstaclePosition(x, y);
+        const problem = obstaclePlacementProblem(pos);
+        if (problem) return console.log(`Not placed: ${problem}`);
+        createObstacle(team, OBSTACLE_KINDS[0], pos);
+    },
+    /** hit <id>: as if the ball hit obstacle <id>. */
+    hit(args = '') {
+        const id = Number(args);
+        const obstacle = placedObstacles.get(id);
+        if (!obstacle) return console.log(`No obstacle #${args}`);
+        obstacle.hp -= 1;
+        if (obstacle.hp <= 0) destroyObstacle(id, 'hits');
+        else broadcast('obstacle_hit', { id, hp: obstacle.hp, max_hp: OBSTACLE_MAX_HITS });
+    },
+    /** obstacles: lists the placed obstacles. */
+    obstacles() {
+        if (placedObstacles.size === 0) return console.log('No obstacle on the board.');
+        for (const o of placedObstacles.values()) {
+            console.log(`  #${o.id} ${o.team} at (${o.x}, ${o.y}) hp ${o.hp}/${OBSTACLE_MAX_HITS}, ${Math.ceil((o.expiresAt - Date.now()) / 1000)} s left`);
+        }
     },
     clients() {
         if (server.clients.size === 0) return console.log('No client connected.');

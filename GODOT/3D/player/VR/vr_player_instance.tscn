@@ -8,6 +8,8 @@
 [ext_resource type="Script" uid="uid://cyjua6qkc7602" path="res://3D/player/VR/vr_player_sync.gd" id="5_sync"]
 [ext_resource type="Script" uid="uid://dp87exre2erps" path="res://3D/player/VR/vr_player_instance.gd" id="6_vr_inst"]
 [ext_resource type="PackedScene" path="res://3D/inventory/inventory_hud.tscn" id="7_inventory"]
+[ext_resource type="Script" path="res://3D/obstacles/obstacle_placer.gd" id="8_placer"]
+[ext_resource type="PackedScene" path="res://3D/obstacles/obstacle_preview.tscn" id="9_preview"]
 
 [node name="VrPlayerInstance" type="Node3D" unique_id=487555649]
 script = ExtResource("6_vr_inst")
@@ -49,7 +51,6 @@ metadata/_custom_type_script = "uid://bdc3w56lxkv3o"
 script = ExtResource("3_exgap")
 left_controller = NodePath("../PuppetPlayer/XROrigin3D/LeftHandController")
 right_controller = NodePath("../PuppetPlayer/XROrigin3D/RightHandController")
-debug_print = true
 
 [node name="NetworkTest" type="Node" parent="." unique_id=1485315541 node_paths=PackedStringArray("camera", "left_controller", "right_controller")]
 script = ExtResource("4_vmvsa")
@@ -61,3 +62,11 @@ right_controller = NodePath("../PuppetPlayer/XROrigin3D/RightHandController")
 script = ExtResource("5_sync")
 puppet_player = NodePath("../PuppetPlayer")
 player_input = NodePath("../VRPlayerInput")
+
+[node name="ObstaclePlacer" type="Node3D" parent="." unique_id=1597381245 node_paths=PackedStringArray("controller", "camera", "player_sync")]
+script = ExtResource("8_placer")
+controller = NodePath("../PuppetPlayer/XROrigin3D/RightHandController")
+camera = NodePath("../PuppetPlayer/XROrigin3D/XRCamera3D")
+player_sync = NodePath("../VRPlayerSync")
+
+[node name="ObstaclePreview" parent="ObstaclePlacer" unique_id=1239958706 instance=ExtResource("9_preview")]

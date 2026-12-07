@@ -1,0 +1,91 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://2D/Game/obstacle/obstacle_block_2d.gd" id="1_script"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_block"]
+size = Vector2(60, 60)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hit"]
+size = Vector2(68, 68)
+
+[node name="ObstacleBlock2D" type="StaticBody2D" unique_id=1489620375]
+z_index = 4
+collision_mask = 0
+script = ExtResource("1_script")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1112407594]
+shape = SubResource("RectangleShape2D_block")
+
+[node name="HitArea" type="Area2D" parent="." unique_id=1730159263]
+collision_layer = 0
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="HitArea" unique_id=1893706254]
+shape = SubResource("RectangleShape2D_hit")
+
+[node name="Visual" type="Node2D" parent="." unique_id=1650993218]
+
+[node name="Body" type="ColorRect" parent="Visual" unique_id=1349815722]
+offset_left = -30.0
+offset_top = -30.0
+offset_right = 30.0
+offset_bottom = 30.0
+mouse_filter = 2
+color = Color(0.25, 0.45, 1, 1)
+
+[node name="Border" type="Line2D" parent="Visual" unique_id=1083905177]
+points = PackedVector2Array(-30, -30, 30, -30, 30, 30, -30, 30)
+closed = true
+width = 3.0
+default_color = Color(1, 1, 1, 0.85)
+
+[node name="Cracks" type="Line2D" parent="Visual" unique_id=1478255110]
+visible = false
+points = PackedVector2Array(-26, -18, -10, -6, -14, 6, 4, 14, 0, 26, 18, 8, 26, 12)
+width = 3.0
+default_color = Color(0.08, 0.06, 0.05, 1)
+
+[node name="Pip1" type="ColorRect" parent="Visual" unique_id=1206744016]
+offset_left = -16.0
+offset_top = -25.0
+offset_right = -4.0
+offset_bottom = -13.0
+mouse_filter = 2
+color = Color(1, 0.85, 0.2, 1)
+
+[node name="Pip2" type="ColorRect" parent="Visual" unique_id=1830277459]
+offset_left = 4.0
+offset_top = -25.0
+offset_right = 16.0
+offset_bottom = -13.0
+mouse_filter = 2
+color = Color(1, 0.85, 0.2, 1)
+
+[node name="TimeLabel" type="Label" parent="Visual" unique_id=1573870190]
+offset_left = -30.0
+offset_top = -10.0
+offset_right = 30.0
+offset_bottom = 18.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 20
+text = "15"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="TimeBarBack" type="ColorRect" parent="Visual" unique_id=1960487253]
+offset_left = -30.0
+offset_top = 34.0
+offset_right = 30.0
+offset_bottom = 40.0
+mouse_filter = 2
+color = Color(0, 0, 0, 0.5)
+
+[node name="TimeBarFill" type="ColorRect" parent="Visual" unique_id=1288463902]
+offset_left = -30.0
+offset_top = 34.0
+offset_right = 30.0
+offset_bottom = 40.0
+mouse_filter = 2
+color = Color(0.3, 1, 0.4, 1)
