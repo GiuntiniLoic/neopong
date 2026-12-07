@@ -7,9 +7,8 @@ extends Node
 ##   controllers vibrate and the headset answers server_ping_ack.
 ## A text panel in front of the camera shows what is happening.
 
-## Server address. Leave empty to use Network.DEFAULT_URL (ws://localhost:8081),
-## which only works when the game runs on the PC (Quest Link / Air Link).
-## For a build running on the headset, put the PC's LAN IP printed by the server,
+## Server address. Leave empty (recommended): the server is found automatically
+## on the local network (see network.gd). Only set it to force a specific server,
 ## e.g. "ws://192.168.1.20:8081".
 @export var server_url: String = ""
 

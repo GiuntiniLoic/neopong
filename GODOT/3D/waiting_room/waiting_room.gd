@@ -13,7 +13,12 @@ func _ready() -> void:
 	Network.message_received.connect(_on_network_message)
 	Network.connected_to_server.connect(_update_status)
 	Network.disconnected_from_server.connect(_update_status)
+	Network.status_changed.connect(_update_status)
 	_update_status()
+
+	# This headset is a VR player (the default role is "table")
+	if Network.role != "vr":
+		Network.register("vr")
 
 	if Network.registered:
 		_enter_arena()
@@ -36,7 +41,7 @@ func _update_status() -> void:
 	elif Network.is_connected_to_server():
 		status_label.text = "WAITING ROOM\nRegistering..."
 	else:
-		status_label.text = "WAITING ROOM\nConnecting to %s..." % Network.server_url
+		status_label.text = "WAITING ROOM\n%s" % Network.get_status_text()
 
 
 func _enter_arena() -> void:

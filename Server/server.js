@@ -1,17 +1,37 @@
 import { WebSocketServer, WebSocket } from 'ws';
 import os from 'os';
 import readline from 'readline';
+import dgram from 'dgram';
 
 // ---------------------------------------------------------------------------
 // Configuration
 // ---------------------------------------------------------------------------
 const PORT = 8081;
+// Discovery: the games broadcast "NEOPONG_DISCOVER" on this UDP port to find the
+// server on the local network, so nobody has to type the PC's IP address anywhere.
+const DISCOVERY_PORT = 8082;
+const DISCOVERY_MESSAGE = 'NEOPONG_DISCOVER';
 const GAME_DURATION_S = Number(process.env.GAME_DURATION ?? 180);     // 3 minutes, same as board.gd
 const COUNTDOWN_S = 4;            // "3, 2, 1, GO!" on the table
 const STATE_BROADCAST_MS = 1000;  // game_state sent every second while running
-const SPAWN_INTERVAL_MS = Number(process.env.SPAWN_INTERVAL ?? 8000);  // a new board item every 8 s while playing
-const MAX_ITEMS = 6;
-const ITEM_KINDS = ['exp_orb', 'obstacle_box'];
+const SPAWN_INTERVAL_MS = Number(process.env.SPAWN_INTERVAL ?? 8000);  // delay between two spawns of a kind
+
+// Board items spawned by the server (issue #7). Only the obstacle boxes for now:
+// add a line here for the exp orbs later.
+//   max:        how many of this kind can be on the board at the same time
+//   intervalMs: delay between two spawns, and before a collected one comes back
+const ITEM_RULES = {
+    obstacle_box: { max: 2, intervalMs: SPAWN_INTERVAL_MS },
+};
+const FIRST_SPAWN_DELAY_MS = 3000;   // first items appear 3 s after "GO!"
+
+// Where items can spawn, in board coordinates (0..1). x runs along the 128 m of the
+// floor, y across its 72 m. The camps end at the walls in test-VR.tscn
+// (x ~ 0.21 and x ~ 0.79): items stay in the middle field, a few meters away from them.
+const SPAWN_AREA = { minX: 0.27, maxX: 0.73, minY: 0.12, maxY: 0.88 };
+const BOARD_SIZE_M = { x: 128, y: 72 };
+const MIN_ITEM_DISTANCE_M = 15;      // between two items
+const MIN_PLAYER_DISTANCE_M = 6;     // not right on top of a VR player
 const TEAMS = ['blue', 'red'];
 
 // ---------------------------------------------------------------------------
@@ -177,27 +197,67 @@ function clearItems() {
     items.clear();
 }
 
-function spawnItem() {
-    if (items.size >= MAX_ITEMS) return;
-    const item = {
-        id: nextItemId++,
-        kind: ITEM_KINDS[Math.floor(Math.random() * ITEM_KINDS.length)],
-        // Normalized board coordinates (0..1), with a margin so items aren't on the edges
-        x: 0.1 + Math.random() * 0.8,
-        y: 0.1 + Math.random() * 0.8,
-    };
+/** Distance in meters between two board positions (0..1). */
+function boardDistanceM(a, b) {
+    return Math.hypot((a.x - b.x) * BOARD_SIZE_M.x, (a.y - b.y) * BOARD_SIZE_M.y);
+}
+
+function countItems(kind) {
+    let n = 0;
+    for (const item of items.values()) if (item.kind === kind) n++;
+    return n;
+}
+
+/** A random free position in SPAWN_AREA, or null if none was found. */
+function findSpawnPosition() {
+    const players = [...stored.entries()]
+        .filter(([key]) => key.startsWith('player_state:'))
+        .map(([, entry]) => entry.data);
+    for (let attempt = 0; attempt < 30; attempt++) {
+        const pos = {
+            x: SPAWN_AREA.minX + Math.random() * (SPAWN_AREA.maxX - SPAWN_AREA.minX),
+            y: SPAWN_AREA.minY + Math.random() * (SPAWN_AREA.maxY - SPAWN_AREA.minY),
+        };
+        const nearItem = [...items.values()].some((item) => boardDistanceM(pos, item) < MIN_ITEM_DISTANCE_M);
+        const nearPlayer = players.some((p) => boardDistanceM(pos, p) < MIN_PLAYER_DISTANCE_M);
+        if (!nearItem && !nearPlayer) return pos;
+    }
+    return null;
+}
+
+/** Spawns one item of `kind` if there is room. Returns true if it did. */
+function spawnItem(kind) {
+    if (countItems(kind) >= ITEM_RULES[kind].max) return false;
+    const pos = findSpawnPosition();
+    if (!pos) return false;
+    const item = { id: nextItemId++, kind, x: +pos.x.toFixed(3), y: +pos.y.toFixed(3) };
     items.set(item.id, item);
     sendTo(toRole('vr'), 'item_spawned', item);
+    console.log(`Spawned ${kind} #${item.id} at (${item.x}, ${item.y})`);
+    return true;
+}
+
+const nextSpawnAt = {};   // kind -> timestamp of its next spawn attempt
+
+function scheduleFirstSpawns(now) {
+    for (const kind of Object.keys(ITEM_RULES)) nextSpawnAt[kind] = now + FIRST_SPAWN_DELAY_MS;
+}
+
+function updateSpawns(now) {
+    for (const [kind, rule] of Object.entries(ITEM_RULES)) {
+        if (now < nextSpawnAt[kind] || countItems(kind) >= rule.max) continue;
+        // Spawned: wait the interval. No free spot (players everywhere?): retry in 1 s.
+        nextSpawnAt[kind] = now + (spawnItem(kind) ? rule.intervalMs : 1000);
+    }
 }
 
 // Main loop: phase transitions, periodic game_state, item spawning
 let lastStateBroadcast = 0;
-let lastSpawn = 0;
 setInterval(() => {
     const now = Date.now();
     if (game.phase === 'countdown' && now >= game.endsAt) {
         setPhase('playing', GAME_DURATION_S);
-        lastSpawn = now;
+        scheduleFirstSpawns(now);
     } else if (game.phase === 'playing' && now >= game.endsAt) {
         setPhase('finished');
     }
@@ -208,9 +268,8 @@ setInterval(() => {
         broadcastGameState();
     }
 
-    if (game.phase === 'playing' && now - lastSpawn >= SPAWN_INTERVAL_MS) {
-        lastSpawn = now;
-        spawnItem();
+    if (game.phase === 'playing') {
+        updateSpawns(now);
     }
 }, 100);
 
@@ -320,6 +379,10 @@ const HANDLERS = {
         if (!item) return;  // already taken by the other player
         items.delete(id);
         broadcast('item_removed', { id, kind: item.kind, team: socket.team });
+        console.log(`${socket.team} collected ${item.kind} #${id}`);
+        // The freed slot is refilled after the usual interval, not instantly
+        const rule = ITEM_RULES[item.kind];
+        if (rule) nextSpawnAt[item.kind] = Math.max(nextSpawnAt[item.kind] ?? 0, Date.now() + rule.intervalMs);
     },
 
     /**
@@ -400,7 +463,27 @@ server.on('connection', (socket, request) => {
     socket.on('error', (err) => console.error(`Client #${socket.id} error:`, err.message));
 });
 
-console.log(`WebSocket server running on port ${PORT}`);
+// ---------------------------------------------------------------------------
+// Discovery (UDP): answers the games looking for the server
+// ---------------------------------------------------------------------------
+const discovery = dgram.createSocket({ type: 'udp4', reuseAddr: true });
+const discoveredBy = new Set();   // addresses already logged, to avoid one line per second
+discovery.on('message', (message, remote) => {
+    if (message.toString().trim() !== DISCOVERY_MESSAGE) return;
+    const reply = Buffer.from(JSON.stringify({ service: 'neopong', port: PORT }));
+    discovery.send(reply, remote.port, remote.address);
+    if (!discoveredBy.has(remote.address)) {
+        discoveredBy.add(remote.address);
+        console.log(`Found by a game at ${remote.address}`);
+    }
+});
+discovery.on('error', (err) => {
+    console.warn(`Discovery disabled (${err.message}): games must be given the address by hand`);
+    discovery.close();
+});
+discovery.bind(DISCOVERY_PORT, '0.0.0.0');
+
+console.log(`WebSocket server running on port ${PORT} (games find it automatically on UDP ${DISCOVERY_PORT})`);
 console.log(`  This computer:   ws://localhost:${PORT}`);
 for (const nets of Object.values(os.networkInterfaces())) {
     for (const net of nets ?? []) {
@@ -419,6 +502,8 @@ const COMMANDS = {
         console.log('  ping [message]  send server_ping to every VR headset (they vibrate and answer)');
         console.log('  ball <x> <y>    put the ball at a board position (0..1) on the headsets');
         console.log('  ball demo       a ball bouncing around the board for 15 s');
+        console.log('  box             spawn an item box now (max 2), to test in VR');
+        console.log('  items           list the items on the board');
         console.log('  clients         list connected clients');
         console.log('  reset           back to the lobby, scores at 0');
     },
@@ -443,6 +528,15 @@ const COMMANDS = {
         if (Number.isNaN(x) || Number.isNaN(y)) return console.log('Usage: ball <x> <y> (0..1) or ball demo');
         sendTo(toRole('vr'), 'ball_state', { x, y, vx: 0, vy: 0 });
         console.log(`Ball placed at (${x}, ${y})`);
+    },
+    /** box: spawns an item box now (any phase, ignores the timer), to test in VR. */
+    box() {
+        if (!spawnItem('obstacle_box')) console.log(`No box spawned: already ${ITEM_RULES.obstacle_box.max} on the board, or no free spot.`);
+    },
+    /** items: lists the items on the board. */
+    items() {
+        if (items.size === 0) return console.log('No item on the board.');
+        for (const item of items.values()) console.log(`  #${item.id} ${item.kind} at (${item.x}, ${item.y})`);
     },
     clients() {
         if (server.clients.size === 0) return console.log('No client connected.');
