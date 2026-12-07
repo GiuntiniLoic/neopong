@@ -80,13 +80,20 @@ func _send_ball() -> void:
 func _send_bouncer(team: String) -> void:
 	var zone: RebondisseurZone = bouncers[team]
 	var active := zone._line_active()
-	if not active and not _bouncer_was_active[team]:
+	# The line just broke: the table shows it in red for a short time, the headsets do the same
+	var broken := zone.line_broken and zone._broken_timer > 0.0
+	var shown := active or broken
+	if not shown and not _bouncer_was_active[team]:
 		return
-	_bouncer_was_active[team] = active
-	var data := {"team": team, "active": active}
-	if active:
-		var p1 := to_board(zone.get_position_from_touch_number(1))
-		var p2 := to_board(zone.get_position_from_touch_number(2))
+	_bouncer_was_active[team] = shown
+
+	var data := {"team": team, "active": active, "broken": broken}
+	if shown:
+		# A broken line keeps the position it had when it broke
+		var finger_a: Vector2 = zone.get_position_from_touch_number(1) if active else zone._broken_p1
+		var finger_b: Vector2 = zone.get_position_from_touch_number(2) if active else zone._broken_p2
+		var p1 := to_board(finger_a)
+		var p2 := to_board(finger_b)
 		data["p1"] = [p1.x, p1.y]
 		data["p2"] = [p2.x, p2.y]
 	_send("bouncer_state", data)

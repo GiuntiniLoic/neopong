@@ -7,6 +7,7 @@
 [ext_resource type="Script" uid="uid://n34g738ns2qp" path="res://3D/network_test.gd" id="4_nettest"]
 [ext_resource type="Script" uid="uid://wcv8h7eqlf7j" path="res://3D/board_mapping.gd" id="5_mapping"]
 [ext_resource type="Script" uid="uid://dkky2e7n6goq5" path="res://3D/remote_ball.gd" id="6_ball"]
+[ext_resource type="PackedScene" uid="uid://d27ebraycfd13" path="res://3D/Assets/rebondisseur_vr.tscn" id="8_eghe6"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6ivru"]
 albedo_texture = ExtResource("2_lbaqn")
@@ -62,7 +63,7 @@ debug_print = true
 
 [node name="NetworkTest" type="Node" parent="." unique_id=1482739561 node_paths=PackedStringArray("camera", "left_controller", "right_controller")]
 script = ExtResource("4_nettest")
-server_url = "ws://10.94.21.217:8081"
+server_url = "ws://10.227.91.173:8081"
 camera = NodePath("../XROrigin3D/XRCamera3D")
 left_controller = NodePath("../XROrigin3D/LeftHandController")
 right_controller = NodePath("../XROrigin3D/RightHandController")
@@ -86,5 +87,12 @@ size = Vector3(72, 4, 2)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -26.56617)
 material_override = SubResource("StandardMaterial3D_wxr5f")
 size = Vector3(72, 4, 2)
+
+[node name="RebondisseurBlue" parent="." unique_id=1105650794 node_paths=PackedStringArray("mapping") instance=ExtResource("8_eghe6")]
+mapping = NodePath("../BoardMapping")
+
+[node name="RebondisseurRed" parent="." unique_id=1758384500 node_paths=PackedStringArray("mapping") instance=ExtResource("8_eghe6")]
+mapping = NodePath("../BoardMapping")
+team = "red"
 
 [connection signal="input_event" from="XRInputReporter" to="NetworkTest" method="_on_xr_input"]
