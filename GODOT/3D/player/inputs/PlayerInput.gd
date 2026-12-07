@@ -9,5 +9,4 @@ var right_hand_position:Vector3 = Vector3.ZERO
 var left_hand_detected:bool = false
 var right_hand_detected:bool = false
 
-# Called every frame. 'delta' is the elapsed time since the previous frame.
-@abstract func _physics_process(delta: float) -> void
+var inputs_disabled:bool = false

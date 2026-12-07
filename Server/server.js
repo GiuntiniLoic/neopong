@@ -73,7 +73,7 @@ const ROUTES = {
 
     // Table -> VR headsets (for now the table owns the powers, see PROTOCOL.md)
     power_gauge:        { from: ['table'], to: 'vr' },       // { team, value 0..1 }
-    power_activate:     { from: ['table'], to: 'vr' },       // { team, power: slingshot | vacuum }
+    power_activate:     { from: ['table'], to: 'vr' },       // { team, power: slingshot | boost }
 };
 
 // Relayed messages whose last value is stored, so a client that (re)connects

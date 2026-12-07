@@ -1,12 +1,9 @@
-extends Node3D
+extends Hitbox
 ## The ball, as simulated by the table (ball_state messages, ~20 per second).
 ## Between two updates its position is predicted from its velocity and smoothed,
 ## so it keeps moving fluidly in the headset.
 
 @export var mapping: BoardMapping
-## Radius in meters (the 2D ball is 21 px on a 720 px high board -> ~2.1 m on a 72 m floor)
-@export var radius: float = 2.1
-@export var color: Color = Color(1.0, 0.85, 0.2)
 ## How fast the displayed ball catches up with the predicted position (higher = snappier)
 @export var smoothing: float = 20.0
 
@@ -20,23 +17,11 @@ var _board_vel := Vector2.ZERO
 var _since_update := 0.0
 var _has_data := false
 
+@onready var collision_shape_3d: CollisionShape3D = $CollisionShape3D
+@onready var radius = collision_shape_3d.shape.radius
+
 
 func _ready() -> void:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.emission_enabled = true
-	material.emission = color
-	material.emission_energy_multiplier = 0.4
-
-	var sphere := SphereMesh.new()
-	sphere.radius = radius
-	sphere.height = radius * 2.0
-	sphere.material = material
-
-	var mesh_instance := MeshInstance3D.new()
-	mesh_instance.mesh = sphere
-	add_child(mesh_instance)
-
 	visible = false  # until the table sends the ball
 	Network.message_received.connect(_on_network_message)
 
@@ -47,6 +32,7 @@ func _on_network_message(type: String, data: Dictionary) -> void:
 			_board_pos = Vector2(float(data.get("x", 0.5)), float(data.get("y", 0.5)))
 			_board_vel = Vector2(float(data.get("vx", 0.0)), float(data.get("vy", 0.0)))
 			_since_update = 0.0
+			_update_direction()
 			if not _has_data:
 				_has_data = true
 				visible = true
@@ -55,17 +41,26 @@ func _on_network_message(type: String, data: Dictionary) -> void:
 			if data.get("role") == "table":
 				_has_data = false
 				visible = false
+				direction = Vector3.ZERO
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if not _has_data or mapping == null:
 		return
 	_since_update += delta
+	_update_direction()
 	var target := _predicted_position()
 	if global_position.distance_to(target) > radius * TELEPORT_DISTANCE:
 		global_position = target
 	else:
 		global_position = global_position.lerp(target, 1.0 - exp(-smoothing * delta))
+
+
+func _update_direction() -> void:
+	if mapping == null:
+		return
+	var world_vel := mapping.board_velocity_to_world(_board_vel.x, _board_vel.y)
+	direction = world_vel.normalized() if world_vel.length_squared() > 0.0001 else Vector3.ZERO
 
 
 func _predicted_position() -> Vector3:

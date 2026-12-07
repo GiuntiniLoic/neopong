@@ -11,12 +11,10 @@ func _ready() -> void:
 	Network.message_received.connect(_on_network_message)
 
 
-func _physics_process(_delta: float) -> void:
-	# Values are updated reactively whenever a "player_input" packet arrives.
-	pass
-
-
 func _on_network_message(type: String, data: Dictionary) -> void:
+	if inputs_disabled:
+		return
+	
 	if type != "player_input":
 		return
 	if not _matches_player(data):

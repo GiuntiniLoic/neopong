@@ -87,6 +87,8 @@ func _reset_local_to_camp() -> void:
 	if puppet:
 		puppet.position = Vector3.ZERO
 		puppet.velocity = Vector3.ZERO
+		if puppet.has_method("clear_speed_boost"):
+			puppet.clear_speed_boost()
 
 
 func _place_at_team_camp(instance: Node3D, team: String) -> void:

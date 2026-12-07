@@ -26,8 +26,8 @@ func _pressed() -> void:
 	if touch_activation_enabled:
 		activate_power()
 
-## Activates the vacuum if the power is available (gauge full).
-## Called by the touch button (demo mode) or by the board when the headset presses Y.
+## Activates the VR speed boost if the power is available (gauge full).
+## Called when the player on the 2D table presses the button.
 func activate_power() -> void:
 	if game_over or disabled:
 		return
@@ -35,7 +35,6 @@ func activate_power() -> void:
 	progressBarRed.isDepleting = true
 	progressBarRed.isFull = false
 	slingshotButtonRed.disabled = true
-	vacuum_red_zone.activate()
 	power_activated.emit()
 
 func enableButton():

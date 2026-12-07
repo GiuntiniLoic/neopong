@@ -59,9 +59,9 @@ on the command line, or `server_url` on a `NetworkTest` node.
 | `players_ready` | `{ team, ready }` | Both teams ready in lobby -> countdown. Once the countdown has started the match is committed (letting go does not cancel it, like on the table before). |
 | `goal` | `{ team }` (team that gets the point) | Server adds the point, broadcasts `goal { team, scores }` + `game_state`. |
 | `ball_state` | `{ x, y, vx, vy }` | Relayed to VR. ~20 Hz while the ball moves. |
-| `bouncer_state` | `{ team, active, p1: [x, y], p2: [x, y] }` | Relayed to VR. ~20 Hz while active, once when it becomes inactive. |
+| `bouncer_state` | `{ team, active, broken, p1: [x, y], p2: [x, y] }` | Relayed to VR. ~20 Hz while active or broken, once when it disappears. `broken: true` = the line just broke (red on the table for 0.4 s): `p1`/`p2` keep the position of the break. The VR box is stretched between `p1` and `p2`. |
 | `power_gauge` | `{ team, value }` (0..1) | Relayed to VR, ~4 Hz when it changes. |
-| `power_activate` | `{ team, power: "slingshot" \| "vacuum" }` | Relayed to VR when a power is activated by a headset button (X = slingshot, Y = vacuum). |
+| `power_activate` | `{ team, power: "slingshot" \| "boost" }` | Relayed to VR when a power is activated (X on headset = slingshot, boost button on 2D table = boost). |
 
 ### VR -> others
 
