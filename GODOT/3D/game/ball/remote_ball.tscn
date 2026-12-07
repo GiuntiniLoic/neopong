@@ -1,0 +1,17 @@
+[gd_scene format=3 uid="uid://cts4hwqk6nngi"]
+
+[ext_resource type="Script" uid="uid://dkky2e7n6goq5" path="res://3D/game/ball/remote_ball.gd" id="1_7hk1a"]
+[ext_resource type="PackedScene" uid="uid://wr3tixehpgu0" path="res://3D/Assets/balle_3d.glb" id="2_7hk1a"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_1xdq2"]
+radius = 2.1
+
+[node name="RemoteBall" type="Area3D" unique_id=1151017322]
+script = ExtResource("1_7hk1a")
+metadata/_custom_type_script = "uid://ci3wx8f6wkors"
+
+[node name="balle_3d" parent="." unique_id=223748472 instance=ExtResource("2_7hk1a")]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=232314587]
+shape = SubResource("SphereShape3D_1xdq2")

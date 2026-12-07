@@ -6,10 +6,15 @@ const TEAM_COLORS := {
 }
 
 @export var speed: float = 10.0
-@export var accel: float = 20.0
-@export var deccel: float = 30.0
+@export var accel: float = 25.0
+@export var deccel: float = 40.0
+
+@export var knockback_blend: float = 0.5 # 0.0 = pure hitbox direction, 1.0 = pure away-from-hitbox
+@export var upward_force: float = 4.0
 
 @export var player_input:PlayerInput
+
+@export var stun_lenght := 1.5
 
 @onready var animation_player: AnimationPlayer = $AnimationPlayer
 @onready var skeleton: Skeleton3D = $Skeleton3D
@@ -19,6 +24,8 @@ const TEAM_COLORS := {
 @onready var right_hand_target: Marker3D = $RightHandTarget
 @onready var left_arm_ik: TwoBoneIK3D = $Skeleton3D/LeftArmIK
 @onready var right_arm_ik: TwoBoneIK3D = $Skeleton3D/RightArmIK
+
+
 
 
 func _ready() -> void:
@@ -73,3 +80,26 @@ func _physics_process(delta: float) -> void:
 		velocity += get_gravity() * delta
 
 	move_and_slide()
+
+
+func _on_hurtbox_hit(direction: Vector3, power: float, _hitbox_pos: Vector3) -> void:
+	# Flatten onto XZ for a horizontal direction and its perpendicular
+	var flat_dir := Vector3(direction.x, 0.0, direction.z).normalized()
+	var launch_dir := direction.normalized()
+
+	if flat_dir.length_squared() > 0.0001:
+		# Two horizontal perpendiculars to (x, z): (-z, 0, x) and (z, 0, -x)
+		var perp_a := Vector3(-flat_dir.z, 0.0, flat_dir.x)
+		var perp_b := Vector3(flat_dir.z, 0.0, -flat_dir.x)
+
+		# Pick the side the player is on relative to the hitbox
+		var to_player := Vector3(global_position.x - _hitbox_pos.x, 0.0, global_position.z - _hitbox_pos.z)
+		var side_dir := perp_a if to_player.dot(perp_a) >= to_player.dot(perp_b) else perp_b
+
+		# Blend original 3D direction with the horizontal perpendicular
+		launch_dir = direction.normalized().lerp(side_dir, clampf(knockback_blend, 0.0, 1.0)).normalized()
+
+	velocity = launch_dir * power
+	velocity.y += upward_force
+	
+	
