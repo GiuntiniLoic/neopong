@@ -89,10 +89,12 @@ func _physics_process(delta: float) -> void:
 	if needs_reset:
 		needs_reset = false
 		launched = false
+		velocity = Vector2.ZERO
 		global_position = _get_board_rect().get_center()
 		return
 		
 	if not launched:
+		velocity = Vector2.ZERO
 		return
 	
 	
@@ -129,6 +131,8 @@ func _physics_process(delta: float) -> void:
 		speed = clampf(velocity_vec.length() + 40.0, base_speed, max_speed)
 		ball_direction = velocity_vec.normalized()
 		velocity_vec = ball_direction * speed
+
+	velocity = ball_direction * speed
 		
 	
 
