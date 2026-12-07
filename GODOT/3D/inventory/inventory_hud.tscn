@@ -1,0 +1,42 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://3D/inventory/inventory_hud.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://3D/inventory/inventory_slot.tscn" id="2_slot"]
+
+[sub_resource type="StandardMaterial3D" id="Material_panel"]
+render_priority = 8
+transparency = 1
+no_depth_test = true
+shading_mode = 0
+albedo_color = Color(0.05, 0.05, 0.1, 0.55)
+
+[sub_resource type="QuadMesh" id="QuadMesh_panel"]
+material = SubResource("Material_panel")
+size = Vector2(0.36, 0.23)
+
+[node name="InventoryHud" type="Node3D" unique_id=1741598230]
+script = ExtResource("1_script")
+
+[node name="Panel" type="MeshInstance3D" parent="." unique_id=1219067548]
+cast_shadow = 0
+mesh = SubResource("QuadMesh_panel")
+
+[node name="Title" type="Label3D" parent="." unique_id=1595283147]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.088, 0.001)
+pixel_size = 0.0009
+no_depth_test = true
+render_priority = 12
+outline_render_priority = 11
+text = "OBSTACLES"
+font_size = 32
+outline_size = 8
+
+[node name="Slots" type="Node3D" parent="." unique_id=1130617095]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.018, 0.002)
+
+[node name="Slot1" parent="Slots" unique_id=1376210448 instance=ExtResource("2_slot")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.085, 0, 0)
+
+[node name="Slot2" parent="Slots" unique_id=1964392170 instance=ExtResource("2_slot")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.085, 0, 0)
+number = 2

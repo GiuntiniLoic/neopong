@@ -1,0 +1,62 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://3D/inventory/inventory_slot.gd" id="1_script"]
+
+[sub_resource type="StandardMaterial3D" id="Material_border"]
+render_priority = 9
+transparency = 1
+no_depth_test = true
+shading_mode = 0
+albedo_color = Color(1, 1, 1, 0.6)
+
+[sub_resource type="QuadMesh" id="QuadMesh_border"]
+material = SubResource("Material_border")
+size = Vector2(0.15, 0.15)
+
+[sub_resource type="StandardMaterial3D" id="Material_frame"]
+render_priority = 10
+transparency = 1
+no_depth_test = true
+shading_mode = 0
+albedo_color = Color(1, 1, 1, 0.15)
+
+[sub_resource type="QuadMesh" id="QuadMesh_frame"]
+material = SubResource("Material_frame")
+size = Vector2(0.14, 0.14)
+
+[sub_resource type="StandardMaterial3D" id="Material_icon"]
+render_priority = 11
+transparency = 1
+no_depth_test = true
+shading_mode = 0
+albedo_color = Color(1, 0.55, 0.1, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_icon"]
+material = SubResource("Material_icon")
+size = Vector3(0.07, 0.07, 0.07)
+
+[node name="InventorySlot" type="Node3D" unique_id=1302861427]
+script = ExtResource("1_script")
+
+[node name="Border" type="MeshInstance3D" parent="." unique_id=1677249180]
+cast_shadow = 0
+mesh = SubResource("QuadMesh_border")
+
+[node name="Frame" type="MeshInstance3D" parent="." unique_id=2008136573]
+cast_shadow = 0
+mesh = SubResource("QuadMesh_frame")
+
+[node name="Icon" type="MeshInstance3D" parent="." unique_id=1155093364]
+transform = Transform3D(0.8660254, 0, 0.5, 0.25, 0.8660254, -0.4330127, -0.4330127, 0.5, 0.75, 0, 0, 0.03)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_icon")
+
+[node name="Number" type="Label3D" parent="." unique_id=1883206749]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.055, -0.055, 0.001)
+pixel_size = 0.0008
+no_depth_test = true
+render_priority = 12
+outline_render_priority = 11
+text = "1"
+font_size = 32
+outline_size = 8

@@ -130,6 +130,16 @@ The headsets show them with `3D/items/board_items.gd` (Mario Kart Wii style boxe
 `item_box.gd`). Without a match, type `box` in the server console to spawn one, `items` to
 list them.
 
+### Picking up boxes and inventory (issue #7, task 4.2)
+
+A VR player picks up a box by walking into it: the headset sends `item_collected { id }`.
+The server puts an obstacle in the first free slot of that team's inventory (2 slots, one
+obstacle each), removes the box (`item_removed` to everyone) and sends
+`inventory { team, slots: [ { kind } | null, ... ] }` to everyone. If the inventory is
+full, the box stays and only that headset gets `item_collect_refused { id, reason }`.
+Inventories are emptied when a match starts, and sent again when a headset (re)connects
+or asks with `inventory_request`. Console: `inventory`, `give blue|red`, `empty`.
+
 ### Ball in VR
 
 The VR scene shows the table's ball (`3D/remote_ball.gd`), placed on the floor by

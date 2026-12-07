@@ -7,11 +7,12 @@
 [ext_resource type="Script" uid="uid://n34g738ns2qp" path="res://3D/network_test.gd" id="4_vmvsa"]
 [ext_resource type="Script" uid="uid://cyjua6qkc7602" path="res://3D/player/VR/vr_player_sync.gd" id="5_sync"]
 [ext_resource type="Script" uid="uid://dp87exre2erps" path="res://3D/player/VR/vr_player_instance.gd" id="6_vr_inst"]
+[ext_resource type="PackedScene" path="res://3D/inventory/inventory_hud.tscn" id="7_inventory"]
 
 [node name="VrPlayerInstance" type="Node3D" unique_id=487555649]
 script = ExtResource("6_vr_inst")
 
-[node name="PuppetPlayer" parent="." unique_id=2112230451 node_paths=PackedStringArray("player_input") instance=ExtResource("1_tsnp0")]
+[node name="PuppetPlayer" parent="." unique_id=2112230451 node_paths=PackedStringArray("player_input") groups=["local_vr_player"] instance=ExtResource("1_tsnp0")]
 player_input = NodePath("../VRPlayerInput")
 
 [node name="XROrigin3D" type="XROrigin3D" parent="PuppetPlayer" unique_id=797896688]
@@ -21,6 +22,9 @@ script = ExtResource("2_exgap")
 [node name="XRCamera3D" type="XRCamera3D" parent="PuppetPlayer/XROrigin3D" unique_id=753570844]
 transform = Transform3D(-1, 0, -8.74228e-08, 0, 0.9999999, 0, 8.742278e-08, 0, -0.99999976, 0, 1.6615705, 0.050146926)
 current = true
+
+[node name="InventoryHud" parent="PuppetPlayer/XROrigin3D/XRCamera3D" unique_id=1288130594 instance=ExtResource("7_inventory")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.45, -0.85)
 
 [node name="LeftHandController" type="XRController3D" parent="PuppetPlayer/XROrigin3D" unique_id=71718780]
 tracker = &"left_hand"
