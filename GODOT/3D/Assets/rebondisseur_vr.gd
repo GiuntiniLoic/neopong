@@ -17,13 +17,12 @@ class_name RebondisseurVr
 ## Same duration as broken_display_time on the table (rebondisseur_zone.gd)
 const BROKEN_FADE_TIME := 0.4
 
-@onready var box: CSGBox3D = $Box
+## The box: a MeshInstance3D whose mesh is a BoxMesh
+@onready var box: MeshInstance3D = $Box
 
 var _material: StandardMaterial3D
-# Size of the mesh in its own space (works for BoxMesh, imported meshes...)
-var mesh_size := box.mesh.get_aabb().size
-	_base_length = mesh_size.x
-	_half_height = mesh_size.y / 2.0
+var _base_length := 1.0     # length (X) of the BoxMesh in the scene
+var _half_height := 0.0     # so the box stands on the floor instead of being half buried
 
 var _target_center := Vector3.ZERO
 var _target_angle := 0.0
@@ -39,15 +38,23 @@ var _broken_finished := false  # avoids showing the broken line again if late me
 
 
 func _ready() -> void:
-	# Each instance needs its own material, otherwise both teams would share the same color
+	# Each instance needs its own material, otherwise both teams would share the same color.
+	# Take the material wherever it was set in the scene: Material Override, Surface
+	# Material Override, or the BoxMesh's own material.
 	var source := box.material_override as StandardMaterial3D
+	if source == null:
+		source = box.get_surface_override_material(0) as StandardMaterial3D
+	if source == null and box.mesh:
+		source = box.mesh.surface_get_material(0) as StandardMaterial3D
 	_material = source.duplicate() if source else StandardMaterial3D.new()
 	_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_material.albedo_color = active_color
 	box.material_override = _material
 
-	_base_length = box.size.x
-	_half_height = box.size.y / 2.0
+	var box_mesh := box.mesh as BoxMesh
+	var mesh_size := box_mesh.size if box_mesh else Vector3.ONE
+	_base_length = mesh_size.x
+	_half_height = mesh_size.y * box.scale.y / 2.0
 
 	visible = false  # until the table sends the bouncer
 	Network.message_received.connect(_on_network_message)
@@ -135,7 +142,7 @@ func _process(delta: float) -> void:
 
 func _update_transform() -> void:
 	global_transform = Transform3D(Basis(Vector3.UP, _angle), _center)
-	# Scaling the node is much cheaper than changing size.x (a CSG shape is rebuilt on every size change)
+	# Stretch the mesh along X (cheaper than changing the BoxMesh size, which rebuilds it)
 	box.scale.x = _length / _base_length
 
 
