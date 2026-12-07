@@ -32,6 +32,7 @@ const ROUTES = {
     obstacle_destroyed: { from: ['vr'], to: 'others' },
 
     // VR -> other headset only
+    player_input:       { from: ['vr'], to: 'other_vr' },    // move, look yaw, hand IK targets
     player_anim:        { from: ['vr'], to: 'other_vr' },    // ragdoll, walk, run, punch...
 
     // Table -> VR headsets (for now the table owns the powers, see PROTOCOL.md)
@@ -45,6 +46,7 @@ const STORED = {
     ball_state:    () => 'ball',
     bouncer_state: (d) => d.team,
     player_state:  (d) => d.team,
+    player_input:  (d) => d.team,
     player_anim:   (d) => d.team,
     power_gauge:   (d) => d.team,
 };
@@ -65,6 +67,7 @@ let nextItemId = 1;
 let nextClientId = 1;
 let nextPingId = 1;
 const pendingPings = new Map();   // ping id -> timestamp, for the console "ping" command
+const vrSessions = new Map();     // token -> { id, team, socket } for reconnect identity preservation
 
 const server = new WebSocketServer({ port: PORT, host: '0.0.0.0' });
 
@@ -161,6 +164,9 @@ function forgetSender(socket) {
 
 function resetGame() {
     clearStoredState();
+    for (const [token, session] of vrSessions) {
+        if (!session.socket) vrSessions.delete(token);
+    }
     game.scores = { blue: 0, red: 0 };
     game.ready = { blue: false, red: false };
     setPhase('lobby');
@@ -212,16 +218,55 @@ setInterval(() => {
 // Messages handled by the server itself
 // ---------------------------------------------------------------------------
 const HANDLERS = {
-    /** First message of every client: { role: 'table' | 'vr', team?: 'blue' | 'red' } */
-    hello(socket, { role, team }) {
+    /** First message of every client: { role: 'table' | 'vr', team?: 'blue' | 'red', token?: string } */
+    hello(socket, { role, token }) {
         if (role !== 'table' && role !== 'vr') {
             return send(socket, 'error', { message: `Unknown role '${role}'` });
         }
-        if (role === 'vr' && !TEAMS.includes(team)) {
-            return send(socket, 'error', { message: "A VR client needs a team: 'blue' or 'red'" });
+
+        let assignedTeam = null;
+        if (role === 'vr') {
+            const sessionToken = typeof token === 'string' && token.length > 0 ? token : `anon-${socket.id}`;
+            const existing = vrSessions.get(sessionToken);
+
+            if (existing) {
+                // Reconnecting player: preserve their original id and team.
+                if (existing.socket && existing.socket !== socket) {
+                    existing.socket.replaced = true;
+                    forgetSender(existing.socket);
+                    existing.socket.close(1000, 'Replaced by reconnect');
+                }
+                socket.id = existing.id;
+                assignedTeam = existing.team;
+                existing.socket = socket;
+                socket.vrToken = sessionToken;
+            } else {
+                // New VR player: max 2 connected VR players at a time.
+                const connectedTeams = new Set(
+                    [...vrSessions.values()].filter((s) => s.socket !== null).map((s) => s.team)
+                );
+                if (connectedTeams.size >= TEAMS.length) {
+                    return send(socket, 'error', { message: 'Both VR teams (blue and red) are already taken' });
+                }
+
+                // Prefer a completely unreserved team; otherwise reclaim a disconnected slot.
+                const reservedTeams = new Set([...vrSessions.values()].map((s) => s.team));
+                assignedTeam = TEAMS.find((t) => !reservedTeams.has(t))
+                    ?? TEAMS.find((t) => !connectedTeams.has(t));
+
+                for (const [oldToken, session] of vrSessions) {
+                    if (session.team === assignedTeam && session.socket === null) {
+                        vrSessions.delete(oldToken);
+                    }
+                }
+
+                vrSessions.set(sessionToken, { id: socket.id, team: assignedTeam, socket });
+                socket.vrToken = sessionToken;
+            }
         }
+
         socket.role = role;
-        socket.team = role === 'vr' ? team : null;
+        socket.team = assignedTeam;
         console.log(`Client #${socket.id} is ${role}${socket.team ? ` (${socket.team})` : ''}`);
 
         send(socket, 'hello_ack', { id: socket.id, role, team: socket.team });
@@ -231,6 +276,13 @@ const HANDLERS = {
             for (const item of items.values()) send(socket, 'item_spawned', item);
         }
         sendStoredState(socket);
+
+        // Notify the new client about already-connected VR players, and vice versa
+        for (const client of server.clients) {
+            if (client !== socket && client.role === 'vr') {
+                send(socket, 'client_joined', { id: client.id, role: client.role, team: client.team });
+            }
+        }
         sendTo((c) => c !== socket, 'client_joined', { id: socket.id, role, team: socket.team });
     },
 
@@ -335,7 +387,12 @@ server.on('connection', (socket, request) => {
     });
 
     socket.on('close', () => {
+        if (socket.replaced) return;
         console.log(`Client #${socket.id} (${socket.role ?? 'unregistered'}) disconnected`);
+        if (socket.vrToken && vrSessions.has(socket.vrToken)) {
+            const session = vrSessions.get(socket.vrToken);
+            if (session.socket === socket) session.socket = null;
+        }
         forgetSender(socket);
         if (socket.role) broadcast('client_left', { id: socket.id, role: socket.role, team: socket.team });
     });
