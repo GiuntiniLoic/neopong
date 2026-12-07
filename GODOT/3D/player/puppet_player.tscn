@@ -1,6 +1,7 @@
 [gd_scene format=4 uid="uid://bcvh3t44eygyn"]
 
 [ext_resource type="Script" uid="uid://bi2wx8uvo8kvp" path="res://3D/player/puppet_player.gd" id="1_5k8u6"]
+[ext_resource type="Script" uid="uid://dptkgljcoltu2" path="res://3D/game/hurtbox.gd" id="2_acbrl"]
 
 [sub_resource type="Animation" id="Animation_4yvgt"]
 length = 0.001
@@ -820,9 +821,12 @@ bind/20/name = &"RightFoot"
 bind/20/bone = -1
 bind/20/pose = Transform3D(-0.95512927, -2.271136e-05, -0.29618934, -0.29618523, 0.0053425943, 0.95511556, 0.0015607275, 0.99998575, -0.0051095947, -0.103601344, -0.017081406, -0.012315215)
 
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_xxf3h"]
+radius = 0.3
+height = 1.8
+
 [node name="PuppetPlayer" type="CharacterBody3D" unique_id=2112230451]
 collision_layer = 2
-collision_mask = 1
 script = ExtResource("1_5k8u6")
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1614835934]
@@ -841,7 +845,7 @@ bones/0/name = "Root"
 bones/0/parent = -1
 bones/0/rest = Transform3D(1, -4.430933e-06, -1.1734824e-07, 4.430933e-06, 1, -5.9227774e-09, 1.1734827e-07, 5.922258e-09, 1, -2.1764362e-07, 0.8155678, -0.0029414736)
 bones/0/enabled = true
-bones/0/position = Vector3(-4.0510605e-07, 0.8152649, -0.0035330323)
+bones/0/position = Vector3(-2.1764362e-07, 0.8155678, -0.0029414736)
 bones/0/rotation = Quaternion(2.9612588e-09, -5.867413e-08, 2.2154666e-06, 1)
 bones/0/scale = Vector3(1, 1, 1)
 bones/1/name = "Spine"
@@ -1025,3 +1029,15 @@ settings/0/end_bone_name = "RightHand"
 settings/0/end_bone = 14
 settings/0/use_virtual_end = false
 settings/0/extend_end_bone = false
+
+[node name="Hurtbox" type="Area3D" parent="." unique_id=1800776467]
+collision_layer = 3
+collision_mask = 3
+script = ExtResource("2_acbrl")
+metadata/_custom_type_script = "uid://dptkgljcoltu2"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Hurtbox" unique_id=1466342112]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.89685774, 0)
+shape = SubResource("CapsuleShape3D_xxf3h")
+
+[connection signal="hit" from="Hurtbox" to="." method="_on_hurtbox_hit"]
