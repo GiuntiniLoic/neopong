@@ -31,6 +31,15 @@ resolution. Each VR scene maps that to its 3D board (e.g. `x -> X`, `y -> Z`).
 Velocities use the same unit per second. Rotations (`rot`) are in radians, around the
 vertical axis (0 = facing the top of the board).
 
+## Finding the server (no IP to type)
+
+The games find the server by themselves on the local network: while `server_url` is empty
+(the default), `network.gd` broadcasts `NEOPONG_DISCOVER` on **UDP port 8082** about once
+a second, and `server.js` answers `{ "service": "neopong", "port": 8081 }`. The game then
+connects to the address the answer came from. If that server stops answering (3 failed
+connections), the game searches again. To force a server anyway: `--server=ws://IP:8081`
+on the command line, or `server_url` on a `NetworkTest` node.
+
 ## Connection
 
 1. Server -> client: `welcome { id }`
@@ -72,7 +81,7 @@ vertical axis (0 = facing the top of the board).
 |------|------|---------|
 | `game_state` | `{ phase, time_left, duration, scores: {blue, red}, ready: {blue, red} }` | everyone, on change + every second |
 | `goal` | `{ team, scores }` | everyone |
-| `item_spawned` | `{ id, kind: "exp_orb" \| "obstacle_box", x, y }` | VR |
+| `item_spawned` | `{ id, kind: "obstacle_box", x, y }` (exp orbs later) | VR |
 | `item_removed` | `{ id, kind?, team? }` (`team` = who collected it, absent if cleared) | everyone |
 | `error` | `{ message }` | the sender of an invalid message |
 | `xr_input_ack` | `{ hand, input, type }` | the headset that pressed the button |
@@ -111,6 +120,15 @@ table as placeholders (colored circles and grey squares).
    `[VR blue] right ax_button pressed` and the controller vibrates briefly when the answer comes back.
 3. **Server -> headset**: type `ping` (or `ping some text`) in the server terminal. Both
    controllers vibrate, the panel shows the text, and the server prints `answered ping #1 in X ms`.
+
+### Item boxes (issue #7, task 4.1)
+
+While a match is playing, the server spawns the item boxes (`ITEM_RULES` in `server.js`):
+at most 2 at a time, one every 8 s, only in the middle field between the two camp walls,
+at least 15 m from each other and 6 m from a VR player. A collected box comes back 8 s later.
+The headsets show them with `3D/items/board_items.gd` (Mario Kart Wii style boxes,
+`item_box.gd`). Without a match, type `box` in the server console to spawn one, `items` to
+list them.
 
 ### Ball in VR
 

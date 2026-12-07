@@ -14,12 +14,24 @@ extends Node
 signal connected_to_server
 signal disconnected_from_server
 signal message_received(type: String, data: Dictionary)
+## Emitted when the connection status text changes (searching, server found...).
+signal status_changed
 
-## Address of the server. Use the PC's LAN IP (printed by the server at
-## startup) when the game runs on another device (tablet, VR headset...).
-## Can be overridden at launch:  godot -- --server=ws://192.168.1.20:8081
-const DEFAULT_URL := "ws://localhost:8081"
+## Address of the server. Leave empty (default): the server is found automatically
+## on the local network, whatever computer runs it (see "Discovery" below).
+## Can be forced at launch:  godot -- --server=ws://192.168.1.20:8081
+const DEFAULT_URL := ""
 const RECONNECT_DELAY := 2.0
+
+## Discovery: the client broadcasts DISCOVERY_MESSAGE on the local network (UDP),
+## the server (server.js) answers { "service": "neopong", "port": 8081 } and the
+## client connects to the address the answer came from.
+const DISCOVERY_PORT := 8082
+const DISCOVERY_MESSAGE := "NEOPONG_DISCOVER"
+const DISCOVERY_INTERVAL := 1.0
+## After this many failed connections to a server found by discovery, search again
+## (the server was restarted on another computer, the Wi-Fi changed...).
+const MAX_FAILED_ATTEMPTS := 3
 ## High-frequency messages that are not printed in debug mode (would flood the output).
 const QUIET_TYPES := ["ball_state", "bouncer_state", "player_state", "player_input", "game_state", "power_gauge"]
 
@@ -37,6 +49,13 @@ var _socket := WebSocketPeer.new()
 var _last_state := WebSocketPeer.STATE_CLOSED
 var _reconnect_timer := 0.0
 var _wants_connection := false
+
+var discovering := false  ## True while searching for the server on the network.
+var _discovery: PacketPeerUDP
+var _discovery_timer := 0.0
+var _url_was_discovered := false
+var _attempt_opened := true
+var _failed_attempts := 0
 
 
 func _ready() -> void:
@@ -58,9 +77,19 @@ func _connect_if_idle() -> void:
 		connect_to_server()
 
 
+## Connects to `url`, or searches for the server on the network if `url` is empty.
 func connect_to_server(url: String = server_url) -> void:
-	server_url = url
 	_wants_connection = true
+	if url == "":
+		_start_discovery()
+		return
+	_stop_discovery()
+	if url == server_url and _socket.get_ready_state() != WebSocketPeer.STATE_CLOSED:
+		return  # already connected (or connecting) to this server
+	server_url = url
+	_url_was_discovered = false
+	_failed_attempts = 0
+	_attempt_opened = true
 	if _socket.get_ready_state() != WebSocketPeer.STATE_CLOSED:
 		# Already connected or connecting somewhere: start over with a fresh socket
 		var was_open := _socket.get_ready_state() == WebSocketPeer.STATE_OPEN
@@ -93,7 +122,17 @@ func _send_hello() -> void:
 
 func disconnect_from_server() -> void:
 	_wants_connection = false
+	_stop_discovery()
 	_socket.close(1000, "Client closed")
+
+
+## Short human-readable connection status, for waiting screens.
+func get_status_text() -> String:
+	if is_connected_to_server():
+		return "Connected to %s" % server_url
+	if discovering or server_url == "":
+		return "Searching for the server on the network..."
+	return "Connecting to %s..." % server_url
 
 
 func is_connected_to_server() -> bool:
@@ -110,6 +149,19 @@ func send_message(type: String, data: Dictionary = {}) -> bool:
 
 
 func _open_socket() -> void:
+	# A server found by discovery that keeps refusing: it moved, search again
+	if not _attempt_opened:
+		_failed_attempts += 1
+	if _url_was_discovered and _failed_attempts >= MAX_FAILED_ATTEMPTS:
+		if debug:
+			print("[Network] %s does not answer anymore" % server_url)
+		server_url = ""
+		_url_was_discovered = false
+		_failed_attempts = 0
+		_attempt_opened = true
+		_start_discovery()
+		return
+	_attempt_opened = false
 	if debug:
 		print("[Network] Connecting to %s ..." % server_url)
 	var err := _socket.connect_to_url(server_url)
@@ -119,6 +171,9 @@ func _open_socket() -> void:
 
 
 func _process(delta: float) -> void:
+	if discovering:
+		_poll_discovery(delta)
+
 	# WebSocketPeer does nothing on its own: it must be polled every frame.
 	_socket.poll()
 	var state := _socket.get_ready_state()
@@ -129,7 +184,10 @@ func _process(delta: float) -> void:
 			WebSocketPeer.STATE_OPEN:
 				if debug:
 					print("[Network] Connected to %s" % server_url)
+				_attempt_opened = true
+				_failed_attempts = 0
 				connected_to_server.emit()
+				status_changed.emit()
 			WebSocketPeer.STATE_CLOSED:
 				if debug:
 					print("[Network] Disconnected (code %d, reason: '%s')"
@@ -138,13 +196,14 @@ func _process(delta: float) -> void:
 				registered = false
 				vr_players.clear()
 				disconnected_from_server.emit()
+				status_changed.emit()
 
 	match state:
 		WebSocketPeer.STATE_OPEN:
 			while _socket.get_available_packet_count() > 0:
 				_handle_packet(_socket.get_packet().get_string_from_utf8())
 		WebSocketPeer.STATE_CLOSED:
-			if _wants_connection and auto_reconnect:
+			if _wants_connection and auto_reconnect and not discovering and server_url != "":
 				_reconnect_timer -= delta
 				if _reconnect_timer <= 0.0:
 					_open_socket()
@@ -182,3 +241,65 @@ func _handle_packet(text: String) -> void:
 	if debug and type not in QUIET_TYPES:
 		print("[Network] <- %s %s" % [type, data])
 	message_received.emit(type, data)
+
+
+# --- Discovery -------------------------------------------------------------------
+
+func _start_discovery() -> void:
+	if discovering:
+		return
+	discovering = true
+	server_url = ""
+	_discovery = PacketPeerUDP.new()
+	_discovery.set_broadcast_enabled(true)
+	var err := _discovery.bind(0)  # any free port, the server answers to it
+	if err != OK:
+		push_warning("[Network] Discovery: unable to open a UDP socket (error %d)" % err)
+	_discovery_timer = 0.0
+	if debug:
+		print("[Network] Searching for the server on the local network...")
+	status_changed.emit()
+
+
+func _stop_discovery() -> void:
+	discovering = false
+	if _discovery:
+		_discovery.close()
+		_discovery = null
+
+
+func _poll_discovery(delta: float) -> void:
+	_discovery_timer -= delta
+	if _discovery_timer <= 0.0:
+		_discovery_timer = DISCOVERY_INTERVAL
+		var message := DISCOVERY_MESSAGE.to_utf8_buffer()
+		for address in _discovery_addresses():
+			_discovery.set_dest_address(address, DISCOVERY_PORT)
+			_discovery.put_packet(message)
+
+	while _discovery and _discovery.get_available_packet_count() > 0:
+		var packet := _discovery.get_packet()
+		var ip := _discovery.get_packet_ip()
+		var reply = JSON.parse_string(packet.get_string_from_utf8())
+		if reply is Dictionary and reply.get("service") == "neopong" and ip != "":
+			var url := "ws://%s:%d" % [ip, int(reply.get("port", 8081))]
+			if debug:
+				print("[Network] Server found at %s" % url)
+			_stop_discovery()
+			connect_to_server(url)
+			_url_was_discovered = true
+			status_changed.emit()
+			return
+
+
+## Where to send the discovery request: this computer (server on the same PC),
+## the whole network, and each local subnet (PCs with several network cards).
+func _discovery_addresses() -> PackedStringArray:
+	var addresses := PackedStringArray(["127.0.0.1", "255.255.255.255"])
+	for local_ip in IP.get_local_addresses():
+		var parts := local_ip.split(".")
+		if parts.size() == 4 and not local_ip.begins_with("127.") and not local_ip.begins_with("169.254."):
+			var broadcast := "%s.%s.%s.255" % [parts[0], parts[1], parts[2]]
+			if broadcast not in addresses:
+				addresses.append(broadcast)
+	return addresses
