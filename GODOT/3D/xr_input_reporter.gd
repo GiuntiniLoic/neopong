@@ -5,7 +5,6 @@ extends Node
 ## type: "pressed" | "released" | "float" | "vector2"
 signal input_event(hand: String, input_name: String, type: String, value: Variant)
 
-@export var player_id: String = "player_1"
 @export var left_controller: XRController3D
 @export var right_controller: XRController3D
 
@@ -112,7 +111,7 @@ func _report(hand: String, input_name: String, type: String, value: Variant) -> 
 		return
 
 	bridge.send_event({
-		"player_id": player_id,
+		"player_id": Network.client_id,
 		"hand": hand,
 		"input": input_name,
 		"type": type,

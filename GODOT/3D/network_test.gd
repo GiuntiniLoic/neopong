@@ -12,7 +12,6 @@ extends Node
 ## For a build running on the headset, put the PC's LAN IP printed by the server,
 ## e.g. "ws://192.168.1.20:8081".
 @export var server_url: String = ""
-@export_enum("blue", "red") var team: String = "blue"
 
 @export var camera: XRCamera3D
 @export var left_controller: XRController3D
@@ -30,9 +29,12 @@ func _ready() -> void:
 	Network.disconnected_from_server.connect(_refresh)
 	NetworkBridge.server_message_received.connect(_on_server_message)
 
-	if server_url != "":
-		Network.connect_to_server(server_url)
-	Network.register("vr", team)
+	if not Network.registered:
+		if server_url != "":
+			Network.connect_to_server(server_url)
+		Network.register("vr")
+	else:
+		_last_received = "registered as %s %s (id %d)" % [Network.role, Network.team, Network.client_id]
 	_refresh()
 
 

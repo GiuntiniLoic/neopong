@@ -1,0 +1,13 @@
+[gd_scene format=3 uid="uid://bbg152hgve01t"]
+
+[ext_resource type="Script" uid="uid://myrpmlg4fixr" path="res://2D/Game/player_tracker/player_tracker.gd" id="1_mlsec"]
+
+[sub_resource type="PrismMesh" id="PrismMesh_1xdq2"]
+size = Vector3(20, 20, 1)
+
+[node name="PlayerTracker" type="Node2D" unique_id=286893190]
+script = ExtResource("1_mlsec")
+
+[node name="MeshInstance2D" type="MeshInstance2D" parent="." unique_id=407466086]
+rotation = 3.1415927
+mesh = SubResource("PrismMesh_1xdq2")

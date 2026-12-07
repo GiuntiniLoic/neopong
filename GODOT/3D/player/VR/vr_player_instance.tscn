@@ -1,0 +1,54 @@
+[gd_scene format=3 uid="uid://bwhwu0on6g28x"]
+
+[ext_resource type="PackedScene" uid="uid://bcvh3t44eygyn" path="res://3D/player/puppet_player.tscn" id="1_tsnp0"]
+[ext_resource type="Script" uid="uid://bdc3w56lxkv3o" path="res://3D/player/inputs/VRPlayerInput.gd" id="2_5altm"]
+[ext_resource type="Script" uid="uid://dgjrnybfbslw3" path="res://3D/player/VR/vr_player_origin.gd" id="2_exgap"]
+[ext_resource type="Script" uid="uid://bof4t6ny4ydxs" path="res://3D/xr_input_reporter.gd" id="3_exgap"]
+[ext_resource type="Script" uid="uid://n34g738ns2qp" path="res://3D/network_test.gd" id="4_vmvsa"]
+[ext_resource type="Script" uid="uid://cyjua6qkc7602" path="res://3D/player/VR/vr_player_sync.gd" id="5_sync"]
+[ext_resource type="Script" uid="uid://dp87exre2erps" path="res://3D/player/VR/vr_player_instance.gd" id="6_vr_inst"]
+
+[node name="VrPlayerInstance" type="Node3D" unique_id=487555649]
+script = ExtResource("6_vr_inst")
+
+[node name="PuppetPlayer" parent="." unique_id=2112230451 node_paths=PackedStringArray("player_input") instance=ExtResource("1_tsnp0")]
+player_input = NodePath("../VRPlayerInput")
+
+[node name="XROrigin3D" type="XROrigin3D" parent="PuppetPlayer" unique_id=797896688]
+transform = Transform3D(1, 0, 0, 0, 1.0000001, 0, 0, 0, 1.0000002, 0, 0, 0)
+script = ExtResource("2_exgap")
+
+[node name="XRCamera3D" type="XRCamera3D" parent="PuppetPlayer/XROrigin3D" unique_id=753570844]
+transform = Transform3D(-1, 0, -8.74228e-08, 0, 0.9999999, 0, 8.742278e-08, 0, -0.99999976, 0, 1.6615705, 0.050146926)
+current = true
+
+[node name="LeftHandController" type="XRController3D" parent="PuppetPlayer/XROrigin3D" unique_id=71718780]
+tracker = &"left_hand"
+
+[node name="RightHandController" type="XRController3D" parent="PuppetPlayer/XROrigin3D" unique_id=1070920050]
+tracker = &"right_hand"
+
+[node name="VRPlayerInput" type="Node" parent="." unique_id=44260582 node_paths=PackedStringArray("xr_camera", "left_controller", "right_controller")]
+script = ExtResource("2_5altm")
+xr_camera = NodePath("../PuppetPlayer/XROrigin3D/XRCamera3D")
+left_controller = NodePath("../PuppetPlayer/XROrigin3D/LeftHandController")
+right_controller = NodePath("../PuppetPlayer/XROrigin3D/RightHandController")
+metadata/_custom_type_script = "uid://bdc3w56lxkv3o"
+
+[node name="XRInputReporter" type="Node" parent="." unique_id=2002983628 node_paths=PackedStringArray("left_controller", "right_controller")]
+script = ExtResource("3_exgap")
+left_controller = NodePath("../PuppetPlayer/XROrigin3D/LeftHandController")
+right_controller = NodePath("../PuppetPlayer/XROrigin3D/RightHandController")
+debug_print = true
+
+[node name="NetworkTest" type="Node" parent="." unique_id=1485315541 node_paths=PackedStringArray("camera", "left_controller", "right_controller")]
+script = ExtResource("4_vmvsa")
+server_url = "ws://10.227.91.54:8081"
+camera = NodePath("../PuppetPlayer/XROrigin3D/XRCamera3D")
+left_controller = NodePath("../PuppetPlayer/XROrigin3D/LeftHandController")
+right_controller = NodePath("../PuppetPlayer/XROrigin3D/RightHandController")
+
+[node name="VRPlayerSync" type="Node" parent="." unique_id=1983412070 node_paths=PackedStringArray("puppet_player", "player_input")]
+script = ExtResource("5_sync")
+puppet_player = NodePath("../PuppetPlayer")
+player_input = NodePath("../VRPlayerInput")
