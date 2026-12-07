@@ -60,7 +60,7 @@ on the command line, or `server_url` on a `NetworkTest` node.
 | `ball_state` | `{ x, y, vx, vy }` | Relayed to VR. ~20 Hz while the ball moves. |
 | `bouncer_state` | `{ team, active, broken, p1: [x, y], p2: [x, y] }` | Relayed to VR. ~20 Hz while active or broken, once when it disappears. `broken: true` = the line just broke (red on the table for 0.4 s): `p1`/`p2` keep the position of the break. The VR box is stretched between `p1` and `p2`. |
 | `power_gauge` | `{ team, value }` (0..1) | Relayed to VR, ~4 Hz when it changes. |
-| `power_activate` | `{ team, power: "slingshot" \| "vacuum" }` | Relayed to VR when a power is activated by a headset button (X = slingshot, Y = vacuum). |
+| `power_activate` | `{ team, power: "slingshot" \| "boost" }` | Relayed to VR when a power is activated (X on headset = slingshot, boost button on 2D table = boost). |
 
 ### VR -> others
 
@@ -72,7 +72,7 @@ on the command line, or `server_url` on a `NetworkTest` node.
 | `obstacle_moved` | `{ id, x, y, rot }` | table + other VR |
 | `obstacle_destroyed` | `{ id }` | table + other VR |
 | `item_collected` | `{ id }` | server (first one wins) -> `item_removed` to everyone |
-| `xr_input` | `{ player_id, hand, input, type, value, timestamp_ms }` (sent by `XRInputReporter` via `NetworkBridge`) | server answers `xr_input_ack` for presses/releases, relayed to table + other VR. **The table uses it:** left-hand buttons activate a power of the sender's team: X (`ax_button`) = slingshot (gauge at least half full), Y (`by_button`) = vacuum (gauge full). |
+| `xr_input` | `{ player_id, hand, input, type, value, timestamp_ms }` (sent by `XRInputReporter` via `NetworkBridge`) | server answers `xr_input_ack` for presses/releases, relayed to table + other VR. **The table uses it:** left-hand X (`ax_button`) activates slingshot (gauge at least half full). |
 | `server_ping_ack` | `{ id }` | server (answer to `server_ping`, logs the round-trip time) |
 
 ### Server -> clients

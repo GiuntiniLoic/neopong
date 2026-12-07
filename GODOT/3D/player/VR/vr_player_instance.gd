@@ -12,6 +12,20 @@ var team: String = ""
 @onready var player_sync: VRPlayerSync = $VRPlayerSync
 
 
+func _ready() -> void:
+	Network.message_received.connect(_on_network_message)
+
+
+func _on_network_message(type: String, data: Dictionary) -> void:
+	if type != "power_activate":
+		return
+	if data.get("power") != "boost":
+		return
+	if team != "" and str(data.get("team", "")) == team:
+		if puppet_player and puppet_player.has_method("activate_speed_boost"):
+			puppet_player.activate_speed_boost(5.0)
+
+
 ## Configures this local VR player using the identity assigned by the server.
 func configure(assigned_id: int, url: String, assigned_team: String, mapping: BoardMapping = null) -> void:
 	player_id = assigned_id

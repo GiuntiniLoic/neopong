@@ -13,7 +13,13 @@
 script = ExtResource("6_vr_inst")
 
 [node name="PuppetPlayer" parent="." unique_id=2112230451 node_paths=PackedStringArray("player_input") groups=["local_vr_player"] instance=ExtResource("1_tsnp0")]
+speed = null
+accel = null
+deccel = null
+knockback_blend = null
+upward_force = null
 player_input = NodePath("../VRPlayerInput")
+stun_lenght = null
 
 [node name="XROrigin3D" type="XROrigin3D" parent="PuppetPlayer" unique_id=797896688]
 transform = Transform3D(1, 0, 0, 0, 1.0000001, 0, 0, 0, 1.0000002, 0, 0, 0)
@@ -47,7 +53,6 @@ debug_print = true
 
 [node name="NetworkTest" type="Node" parent="." unique_id=1485315541 node_paths=PackedStringArray("camera", "left_controller", "right_controller")]
 script = ExtResource("4_vmvsa")
-server_url = "ws://10.227.91.173:8081"
 camera = NodePath("../PuppetPlayer/XROrigin3D/XRCamera3D")
 left_controller = NodePath("../PuppetPlayer/XROrigin3D/LeftHandController")
 right_controller = NodePath("../PuppetPlayer/XROrigin3D/RightHandController")

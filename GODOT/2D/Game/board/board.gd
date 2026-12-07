@@ -109,15 +109,14 @@ func _setup_online() -> void:
 	table_sync.bouncers = {"blue": rebondisseur_zone_bleu, "red": rebondisseur_zone_rouge}
 	table_sync.gauges = {"blue": progress_bar_blue, "red": progress_bar_red}
 	add_child(table_sync)
-	# Online, the headsets activate the slingshot (X button): the table buttons are display only
+	# Online, the headsets activate the slingshot (X button): the slingshot table button is display only.
+	# The vacuum button now triggers a VR speed boost and is pressed on the 2D table.
 	slingshot_button_blue.touch_activation_enabled = false
 	slingshot_button_red.touch_activation_enabled = false
-	vacuum_button_blue.touch_activation_enabled = false
-	vacuum_button_red.touch_activation_enabled = false
 	table_sync.watch_power_button(slingshot_button_blue, "blue", "slingshot")
 	table_sync.watch_power_button(slingshot_button_red, "red", "slingshot")
-	table_sync.watch_power_button(vacuum_button_blue, "blue", "vacuum")
-	table_sync.watch_power_button(vacuum_button_red, "red", "vacuum")
+	table_sync.watch_power_button(vacuum_button_blue, "blue", "boost")
+	table_sync.watch_power_button(vacuum_button_red, "red", "boost")
 
 	# Shown while the server is unreachable (the match cannot start without it)
 	_status_label = Label.new()
@@ -152,13 +151,12 @@ func _on_network_message(type: String, data: Dictionary) -> void:
 			_on_xr_input(data)
 
 ## Online: left-hand buttons on a headset activate a power of its team.
-## X (ax_button) = slingshot, Y (by_button) = vacuum.
+## X (ax_button) = slingshot. (Boost is activated on the 2D table.)
 func _on_xr_input(data: Dictionary) -> void:
 	if data.get("hand") != "left" or data.get("type") != "pressed":
 		return
 	var power_buttons := {
 		"ax_button": {"blue": slingshot_button_blue, "red": slingshot_button_red},
-		"by_button": {"blue": vacuum_button_blue, "red": vacuum_button_red},
 	}
 	var button = power_buttons.get(data.get("input"), {}).get(data.get("team", ""))
 	if button != null:

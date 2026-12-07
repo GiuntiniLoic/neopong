@@ -60,20 +60,24 @@ func _physics_process(delta: float) -> void:
 
 
 func _on_network_message(type: String, data: Dictionary) -> void:
-	if type != "player_state":
-		return
-	if not _matches_player(data):
-		return
+	match type:
+		"player_state":
+			if not _matches_player(data):
+				return
 
-	var x: float = float(data.get("x", 0.0))
-	var y: float = float(data.get("y", 0.0))
-	var height: float = float(data.get("height", 0.0))
+			var x: float = float(data.get("x", 0.0))
+			var y: float = float(data.get("y", 0.0))
+			var height: float = float(data.get("height", 0.0))
 
-	if board_mapping != null:
-		_authoritative_pos = board_mapping.board_to_world(x, y, height)
-	else:
-		_authoritative_pos = Vector3(x, height, y)
-	_has_authoritative_pos = true
+			if board_mapping != null:
+				_authoritative_pos = board_mapping.board_to_world(x, y, height)
+			else:
+				_authoritative_pos = Vector3(x, height, y)
+			_has_authoritative_pos = true
+		"power_activate":
+			if data.get("power") == "boost" and team != "" and str(data.get("team", "")) == team:
+				if puppet_player and puppet_player.has_method("activate_speed_boost"):
+					puppet_player.activate_speed_boost(5.0)
 
 
 func _matches_player(data: Dictionary) -> bool:
