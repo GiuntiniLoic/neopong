@@ -5,6 +5,12 @@ class_name ItemBox
 ## and the "?" (QuestionMark). This script only animates it: floating, spinning,
 ## rainbow "?", popping in when spawned and shrinking away when removed.
 ## The node's origin is on the floor; the cube floats at the Spinner's height.
+## PickupArea detects the local VR player (task 4.2): it watches collision layer 2
+## (the players' bodies) and only counts the body in the "local_vr_player" group,
+## so the other player's copy walking into the box does not pick it up here.
+
+## Group of the local player's body (PuppetPlayer in vr_player_instance.tscn)
+const LOCAL_PLAYER_GROUP := "local_vr_player"
 
 ## Spin around the vertical axis, in radians per second
 @export var spin_speed: float = 1.2
@@ -23,6 +29,7 @@ var item_id: int = -1
 @onready var _spinner: Node3D = $Spinner
 @onready var _question_mark: Label3D = $QuestionMark
 @onready var _cube: MeshInstance3D = $Spinner/Tilt/Cube
+@onready var _pickup_area: Area3D = $PickupArea
 
 var _hover_height: float
 var _time: float = randf() * TAU  # so two boxes don't float in sync
@@ -55,11 +62,22 @@ func _process(delta: float) -> void:
 	_question_mark.modulate = Color.from_hsv(fmod(_time * color_speed, 1.0), 0.55, 1.0)
 
 
+## True while the local VR player's body is inside the pickup zone.
+func is_touched_by_local_player() -> bool:
+	if _removing or not _pickup_area.monitoring:
+		return false
+	for body in _pickup_area.get_overlapping_bodies():
+		if body.is_in_group(LOCAL_PLAYER_GROUP):
+			return true
+	return false
+
+
 ## Shrinks the box then deletes it (collected, or cleared by the server).
 func remove_with_animation() -> void:
 	if _removing:
 		return
 	_removing = true
+	_pickup_area.set_deferred("monitoring", false)
 	var tween := create_tween()
 	tween.tween_property(self, "scale", Vector3.ONE * 0.01, pop_out_duration) \
 		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)

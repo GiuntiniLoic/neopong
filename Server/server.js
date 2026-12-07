@@ -23,7 +23,13 @@ const SPAWN_INTERVAL_MS = Number(process.env.SPAWN_INTERVAL ?? 8000);  // delay 
 const ITEM_RULES = {
     obstacle_box: { max: 2, intervalMs: SPAWN_INTERVAL_MS },
 };
-const FIRST_SPAWN_DELAY_MS = 3000;   // first items appear 3 s after "GO!"
+const FIRST_SPAWN_DELAY_MS = 3000;
+
+// Inventories (issue #7, task 4.2): each VR team has INVENTORY_SLOTS slots, each
+// holding one obstacle. Picking up an item box puts a random obstacle from
+// OBSTACLE_KINDS in the first free slot; a full inventory refuses the box.
+const INVENTORY_SLOTS = 2;
+const OBSTACLE_KINDS = ['obstacle'];   // one generic kind until the obstacles are designed   // first items appear 3 s after "GO!"
 
 // Where items can spawn, in board coordinates (0..1). x runs along the 128 m of the
 // floor, y across its 72 m. The camps end at the walls in test-VR.tscn
@@ -87,6 +93,7 @@ let nextItemId = 1;
 let nextClientId = 1;
 let nextPingId = 1;
 const pendingPings = new Map();   // ping id -> timestamp, for the console "ping" command
+const inventories = {};               // team -> array of INVENTORY_SLOTS slots: { kind } or null
 const vrSessions = new Map();     // token -> { id, team, socket } for reconnect identity preservation
 
 const server = new WebSocketServer({ port: PORT, host: '0.0.0.0' });
@@ -182,8 +189,27 @@ function forgetSender(socket) {
     }
 }
 
+function emptyInventories() {
+    for (const team of TEAMS) inventories[team] = new Array(INVENTORY_SLOTS).fill(null);
+}
+emptyInventories();
+
+const inventoryMessage = (team) => ({ team, slots: inventories[team] });
+const broadcastInventory = (team) => broadcast('inventory', inventoryMessage(team));
+
+/** Puts an obstacle in the team's first free slot. Returns false if the inventory is full. */
+function addToInventory(team, obstacle) {
+    const slot = inventories[team].indexOf(null);
+    if (slot === -1) return false;
+    inventories[team][slot] = obstacle;
+    broadcastInventory(team);
+    return true;
+}
+
 function resetGame() {
     clearStoredState();
+    emptyInventories();
+    for (const team of TEAMS) broadcastInventory(team);
     for (const [token, session] of vrSessions) {
         if (!session.socket) vrSessions.delete(token);
     }
@@ -335,6 +361,7 @@ const HANDLERS = {
             for (const item of items.values()) send(socket, 'item_spawned', item);
         }
         sendStoredState(socket);
+        for (const team of TEAMS) send(socket, 'inventory', inventoryMessage(team));
 
         // Notify the new client about already-connected VR players, and vice versa
         for (const client of server.clients) {
@@ -356,6 +383,8 @@ const HANDLERS = {
         game.ready[team] = Boolean(ready);
 
         if (game.phase === 'lobby' && game.ready.blue && game.ready.red) {
+            emptyInventories();
+            for (const team of TEAMS) broadcastInventory(team);
             setPhase('countdown', COUNTDOWN_S);
         } else {
             // Once the countdown has started the match is committed, like on the table
@@ -377,6 +406,13 @@ const HANDLERS = {
         if (socket.role !== 'vr') return;
         const item = items.get(id);
         if (!item) return;  // already taken by the other player
+        if (item.kind === 'obstacle_box') {
+            const obstacle = { kind: OBSTACLE_KINDS[Math.floor(Math.random() * OBSTACLE_KINDS.length)] };
+            if (!addToInventory(socket.team, obstacle)) {
+                // Full: the box stays on the board, the headset shows it
+                return send(socket, 'item_collect_refused', { id, reason: 'inventory_full' });
+            }
+        }
         items.delete(id);
         broadcast('item_removed', { id, kind: item.kind, team: socket.team });
         console.log(`${socket.team} collected ${item.kind} #${id}`);
@@ -405,6 +441,11 @@ const HANDLERS = {
         const sentAt = pendingPings.get(id);
         const delay = sentAt ? ` in ${Date.now() - sentAt} ms` : '';
         console.log(`[VR ${socket.team ?? '?'}] answered ping #${id}${delay}`);
+    },
+
+    /** VR: asks for the inventories again (the inventory display was just created). */
+    inventory_request(socket) {
+        for (const team of TEAMS) send(socket, 'inventory', inventoryMessage(team));
     },
 
     /** Anyone: back to the lobby (replay button, debug...). */
@@ -504,6 +545,9 @@ const COMMANDS = {
         console.log('  ball demo       a ball bouncing around the board for 15 s');
         console.log('  box             spawn an item box now (max 2), to test in VR');
         console.log('  items           list the items on the board');
+        console.log('  inventory       show both teams\' inventories');
+        console.log('  give <team>     put an obstacle in a team\'s inventory');
+        console.log('  empty           empty both inventories');
         console.log('  clients         list connected clients');
         console.log('  reset           back to the lobby, scores at 0');
     },
@@ -537,6 +581,23 @@ const COMMANDS = {
     items() {
         if (items.size === 0) return console.log('No item on the board.');
         for (const item of items.values()) console.log(`  #${item.id} ${item.kind} at (${item.x}, ${item.y})`);
+    },
+    /** inventory: shows both teams' inventories. */
+    inventory() {
+        for (const team of TEAMS) {
+            console.log(`  ${team}: [${inventories[team].map((s) => (s ? s.kind : '-')).join(', ')}]`);
+        }
+    },
+    /** give <team>: puts an obstacle in a team's inventory, as if it picked up a box. */
+    give(team = '') {
+        if (!TEAMS.includes(team)) return console.log('Usage: give blue|red');
+        console.log(addToInventory(team, { kind: OBSTACLE_KINDS[0] }) ? `Obstacle given to ${team}` : `${team} inventory is full`);
+    },
+    /** empty: empties both inventories. */
+    empty() {
+        emptyInventories();
+        for (const team of TEAMS) broadcastInventory(team);
+        console.log('Inventories emptied');
     },
     clients() {
         if (server.clients.size === 0) return console.log('No client connected.');
