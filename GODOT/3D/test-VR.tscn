@@ -4,8 +4,8 @@
 [ext_resource type="Texture2D" uid="uid://djpdjlgfrloo3" path="res://3D/Assets/Materials/board_not_debug.png" id="2_lbaqn"]
 [ext_resource type="Script" uid="uid://wcv8h7eqlf7j" path="res://3D/board_mapping.gd" id="5_mapping"]
 [ext_resource type="Script" uid="uid://dkky2e7n6goq5" path="res://3D/remote_ball.gd" id="6_ball"]
-[ext_resource type="PackedScene" uid="uid://d27ebraycfd13" path="res://3D/Assets/rebondisseur_vr.tscn" id="8_eghe6"]
 [ext_resource type="Script" uid="uid://c63xedkdjtehd" path="res://3D/test_vr_arena.gd" id="7_arena"]
+[ext_resource type="PackedScene" uid="uid://d27ebraycfd13" path="res://3D/Assets/rebondisseur_vr.tscn" id="8_eghe6"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6ivru"]
 albedo_texture = ExtResource("2_lbaqn")
@@ -42,8 +42,9 @@ material = SubResource("StandardMaterial3D_6ivru")
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1379907709]
 transform = Transform3D(1, 0, 0, 0, 0.7518708, 0.65931046, 0, -0.65931046, 0.7518708, 0, 20, -64)
 
-[node name="RemoteBall" type="Node3D" parent="." unique_id=1093847562]
+[node name="RemoteBall" type="Node3D" parent="." unique_id=1093847562 node_paths=PackedStringArray("mapping")]
 script = ExtResource("6_ball")
+mapping = NodePath("../BoardMapping")
 
 [node name="BoardMapping" type="Node" parent="." unique_id=885106833 node_paths=PackedStringArray("board_floor")]
 script = ExtResource("5_mapping")
@@ -67,5 +68,3 @@ mapping = NodePath("../BoardMapping")
 [node name="RebondisseurRed" parent="." unique_id=1758384500 node_paths=PackedStringArray("mapping") instance=ExtResource("8_eghe6")]
 mapping = NodePath("../BoardMapping")
 team = "red"
-
-[connection signal="input_event" from="XRInputReporter" to="NetworkTest" method="_on_xr_input"]

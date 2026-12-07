@@ -20,8 +20,10 @@ const BROKEN_FADE_TIME := 0.4
 @onready var box: CSGBox3D = $Box
 
 var _material: StandardMaterial3D
-var _base_length := 1.0     # size.x of the box in the scene
-var _half_height := 0.0     # so the box stands on the floor instead of being half buried
+# Size of the mesh in its own space (works for BoxMesh, imported meshes...)
+var mesh_size := box.mesh.get_aabb().size
+	_base_length = mesh_size.x
+	_half_height = mesh_size.y / 2.0
 
 var _target_center := Vector3.ZERO
 var _target_angle := 0.0
