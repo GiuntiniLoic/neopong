@@ -6,6 +6,7 @@
 [ext_resource type="Script" uid="uid://dkky2e7n6goq5" path="res://3D/remote_ball.gd" id="6_ball"]
 [ext_resource type="Script" uid="uid://c63xedkdjtehd" path="res://3D/test_vr_arena.gd" id="7_arena"]
 [ext_resource type="Script" path="res://3D/items/board_items.gd" id="8_items"]
+[ext_resource type="Script" path="res://3D/obstacles/board_obstacles.gd" id="9_obstacles"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6ivru"]
 albedo_texture = ExtResource("2_lbaqn")
@@ -63,4 +64,8 @@ size = Vector3(72, 4, 2)
 
 [node name="BoardItems" type="Node3D" parent="." unique_id=1520846379 node_paths=PackedStringArray("mapping")]
 script = ExtResource("8_items")
+mapping = NodePath("../BoardMapping")
+
+[node name="BoardObstacles" type="Node3D" parent="." unique_id=1052870317 node_paths=PackedStringArray("mapping")]
+script = ExtResource("9_obstacles")
 mapping = NodePath("../BoardMapping")
