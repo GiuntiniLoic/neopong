@@ -8,6 +8,7 @@ radius = 2.1
 
 [node name="RemoteBall" type="Area3D" unique_id=1151017322]
 script = ExtResource("1_7hk1a")
+power = 30.0
 metadata/_custom_type_script = "uid://ci3wx8f6wkors"
 
 [node name="balle_3d" parent="." unique_id=223748472 instance=ExtResource("2_7hk1a")]

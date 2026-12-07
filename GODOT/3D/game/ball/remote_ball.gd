@@ -32,6 +32,7 @@ func _on_network_message(type: String, data: Dictionary) -> void:
 			_board_pos = Vector2(float(data.get("x", 0.5)), float(data.get("y", 0.5)))
 			_board_vel = Vector2(float(data.get("vx", 0.0)), float(data.get("vy", 0.0)))
 			_since_update = 0.0
+			_update_direction()
 			if not _has_data:
 				_has_data = true
 				visible = true
@@ -40,17 +41,26 @@ func _on_network_message(type: String, data: Dictionary) -> void:
 			if data.get("role") == "table":
 				_has_data = false
 				visible = false
+				direction = Vector3.ZERO
 
 
 func _physics_process(delta: float) -> void:
 	if not _has_data or mapping == null:
 		return
 	_since_update += delta
+	_update_direction()
 	var target := _predicted_position()
 	if global_position.distance_to(target) > radius * TELEPORT_DISTANCE:
 		global_position = target
 	else:
 		global_position = global_position.lerp(target, 1.0 - exp(-smoothing * delta))
+
+
+func _update_direction() -> void:
+	if mapping == null:
+		return
+	var world_vel := mapping.board_velocity_to_world(_board_vel.x, _board_vel.y)
+	direction = world_vel.normalized() if world_vel.length_squared() > 0.0001 else Vector3.ZERO
 
 
 func _predicted_position() -> Vector3:
