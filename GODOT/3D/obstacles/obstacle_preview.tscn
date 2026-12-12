@@ -1,0 +1,36 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://3D/obstacles/obstacle_preview.gd" id="1_script"]
+
+[sub_resource type="StandardMaterial3D" id="Material_ghost"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.3, 1, 0.5, 0.3)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ghost"]
+material = SubResource("Material_ghost")
+size = Vector3(6, 4, 6)
+
+[sub_resource type="StandardMaterial3D" id="Material_footprint"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.3, 1, 0.5, 0.6)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_footprint"]
+material = SubResource("Material_footprint")
+size = Vector2(6, 6)
+
+[node name="ObstaclePreview" type="Node3D" unique_id=1915406392]
+top_level = true
+visible = false
+script = ExtResource("1_script")
+
+[node name="Ghost" type="MeshInstance3D" parent="." unique_id=1611560771]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_ghost")
+
+[node name="Footprint" type="MeshInstance3D" parent="." unique_id=1371745298]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_footprint")
