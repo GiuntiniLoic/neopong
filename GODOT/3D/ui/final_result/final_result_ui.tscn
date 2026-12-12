@@ -1,0 +1,13 @@
+[gd_scene format=3 uid="uid://bj3r5qfnmhfsm"]
+
+[ext_resource type="Script" uid="uid://bj1yxapfwm4hy" path="res://3D/ui/final_result/final_result_ui.gd" id="1_script"]
+[ext_resource type="SpriteFrames" uid="uid://or3ioxpym0br" path="res://3D/ui/final_result/result_sprite_frames.tres" id="2_frames"]
+
+[node name="FinalResultUi" type="Node3D" unique_id=305630627]
+script = ExtResource("1_script")
+
+[node name="ResultSprite" type="AnimatedSprite3D" parent="." unique_id=305630628]
+pixel_size = 0.006
+texture_filter = 0
+sprite_frames = ExtResource("2_frames")
+animation = &"victory"

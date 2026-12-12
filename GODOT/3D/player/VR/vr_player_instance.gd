@@ -12,6 +12,7 @@ var team: String = ""
 @onready var player_sync: VRPlayerSync = $VRPlayerSync
 @onready var score_ui: ScoreUI = $PuppetPlayer/XROrigin3D/XRCamera3D/ScoreUi
 @onready var action_lines: ActionLines = $PuppetPlayer/XROrigin3D/XRCamera3D/ActionLines
+@onready var final_result_ui: FinalResultUI = $PuppetPlayer/XROrigin3D/XRCamera3D/FinalResultUi
 
 
 func _ready() -> void:
@@ -40,5 +41,7 @@ func configure(assigned_id: int, url: String, assigned_team: String, mapping: Bo
 		puppet_player.set_team_color(team)
 	if score_ui and score_ui.has_method("set_team"):
 		score_ui.set_team(team)
+	if final_result_ui and final_result_ui.has_method("set_team"):
+		final_result_ui.set_team(team)
 	if player_sync and mapping != null:
 		player_sync.board_mapping = mapping
