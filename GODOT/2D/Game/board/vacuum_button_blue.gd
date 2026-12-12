@@ -1,16 +1,14 @@
 extends TextureButton
 
-## Emitted each time the vacuum power is successfully activated
+## Emitted each time the vacuum (boost) power is successfully activated
 signal power_activated
 
 @export var progressBarBlue : ProgressBar
-@export var slingshotButtonBlue : TextureButton
 @export var vacuum_blue_zone : PrivateTouchZone
 
 var game_over: bool
 
 ## When false, touching the button does nothing.
-## Online, the headset activates the power, so the button is only a visual indicator.
 var touch_activation_enabled: bool = true
 
 func _ready() -> void:
@@ -18,7 +16,7 @@ func _ready() -> void:
 	disabled = true
 	game_over = false
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
 	if game_over and !disabled:
 		disabled = true
 
@@ -27,18 +25,17 @@ func _pressed() -> void:
 		activate_power()
 
 ## Activates the VR speed boost if the power is available (gauge full).
-## Called when the player on the 2D table presses the button.
+## The gauge starts depleting, which also makes the zone glow (see progress_bar.gd).
 func activate_power() -> void:
 	if game_over or disabled:
 		return
 	disabled = true
 	progressBarBlue.isDepleting = true
 	progressBarBlue.isFull = false
-	slingshotButtonBlue.disabled = true
 	power_activated.emit()
 
-func enableButton():
+func enableButton() -> void:
 	disabled = false
 
-func on_game_over():
+func on_game_over() -> void:
 	game_over = true
