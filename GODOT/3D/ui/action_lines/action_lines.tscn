@@ -1,0 +1,23 @@
+[gd_scene format=3 uid="uid://ddg5ubqyhi2qb"]
+
+[ext_resource type="Script" uid="uid://cci4bctyxipo8" path="res://3D/ui/action_lines/action_lines.gd" id="1_script"]
+[ext_resource type="Material" uid="uid://ctpq488tkahl3" path="res://3D/ui/action_lines/action_lines.tres" id="2_mat"]
+[ext_resource type="AudioStream" uid="uid://bnkn4nrxyj68q" path="res://common/assets/sounds/running.mp3" id="3_mmkxf"]
+
+[sub_resource type="QuadMesh" id="QuadMesh_action_lines"]
+size = Vector2(2, 2)
+
+[node name="ActionLines" type="Node3D" unique_id=651716065]
+script = ExtResource("1_script")
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=651716066]
+visible = false
+layers = 2
+material_override = ExtResource("2_mat")
+cast_shadow = 0
+extra_cull_margin = 16384.0
+ignore_occlusion_culling = true
+mesh = SubResource("QuadMesh_action_lines")
+
+[node name="AudioStreamPlayer3D" type="AudioStreamPlayer3D" parent="." unique_id=2145354739]
+stream = ExtResource("3_mmkxf")
