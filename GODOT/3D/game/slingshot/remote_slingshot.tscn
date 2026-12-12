@@ -1,0 +1,19 @@
+[gd_scene format=3 uid="uid://d0l2by0ia2bcs"]
+
+[ext_resource type="Script" uid="uid://ci3wx8f6wkors" path="res://3D/game/hitbox.gd" id="1_el6ui"]
+
+[sub_resource type="SphereMesh" id="SphereMesh_1xdq2"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_1xdq2"]
+radius = 0.6
+
+[node name="RemoteSlingshot" type="Area3D" unique_id=1825297255]
+script = ExtResource("1_el6ui")
+power = 20.0
+metadata/_custom_type_script = "uid://ci3wx8f6wkors"
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=601907622]
+mesh = SubResource("SphereMesh_1xdq2")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=542648421]
+shape = SubResource("SphereShape3D_1xdq2")

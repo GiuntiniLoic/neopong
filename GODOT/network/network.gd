@@ -33,7 +33,7 @@ const DISCOVERY_INTERVAL := 1.0
 ## (the server was restarted on another computer, the Wi-Fi changed...).
 const MAX_FAILED_ATTEMPTS := 3
 ## High-frequency messages that are not printed in debug mode (would flood the output).
-const QUIET_TYPES := ["ball_state", "bouncer_state", "player_state", "player_input", "game_state", "power_gauge"]
+const QUIET_TYPES := ["ball_state", "bouncer_state", "projectile_state", "player_state", "player_input", "game_state", "power_gauge"]
 
 var server_url := DEFAULT_URL
 var auto_reconnect := true

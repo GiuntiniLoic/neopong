@@ -50,6 +50,8 @@ const ROUTES = {
     // Table -> VR headsets
     ball_state:         { from: ['table'], to: 'vr' },       // position, velocity
     bouncer_state:      { from: ['table'], to: 'vr' },       // fingers of a rebondisseur
+    projectile_state:   { from: ['table'], to: 'vr' },       // { id, x, y, vx, vy }
+    projectile_removed: { from: ['table'], to: 'vr' },       // { id }
 
     // VR -> table + other headset
     player_state:       { from: ['vr'], to: 'others' },      // position, rotation, hands

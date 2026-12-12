@@ -27,6 +27,8 @@ var _gauge_timer := 0.0
 var _ball_was_moving := false
 var _bouncer_was_active := {"blue": false, "red": false}
 var _last_gauge := {"blue": -1.0, "red": -1.0}
+var _next_projectile_id := 1
+var _active_projectiles := {}  # id (int) -> true
 
 # What the headsets sent, drawn on top of the board
 var _vr_players := {}   # team -> { position: Vector2, rot: float }
@@ -54,6 +56,7 @@ func _physics_process(delta: float) -> void:
 	if _send_timer <= 0.0:
 		_send_timer = 1.0 / SEND_RATE
 		_send_ball()
+		_send_projectiles()
 		for team in bouncers:
 			_send_bouncer(team)
 
@@ -75,6 +78,38 @@ func _send_ball() -> void:
 	var pos := to_board(ball.global_position)
 	var vel : Vector2 = ball.velocity / board_rect.size if moving else Vector2.ZERO
 	_send("ball_state", {"x": pos.x, "y": pos.y, "vx": vel.x, "vy": vel.y})
+
+
+## Syncs active slingshot projectiles and notifies VR when any are destroyed.
+func _send_projectiles() -> void:
+	if board_rect.size == Vector2.ZERO:
+		return
+	var seen := {}
+	for node in get_tree().get_nodes_in_group("projectile"):
+		var proj := node as SlingshotProjectile
+		if proj == null or proj.is_queued_for_deletion():
+			continue
+		if proj.projectile_id == -1:
+			proj.projectile_id = _next_projectile_id
+			_next_projectile_id += 1
+		seen[proj.projectile_id] = true
+		_active_projectiles[proj.projectile_id] = true
+
+		var pos := to_board(proj.global_position)
+		var vel := proj.velocity / board_rect.size
+		_send("projectile_state", {
+			"id": proj.projectile_id,
+			"x": pos.x,
+			"y": pos.y,
+			"vx": vel.x,
+			"vy": vel.y,
+		})
+
+	# Notify VR for any projectile that left the scene since the last tick
+	for id in _active_projectiles.keys():
+		if not seen.has(id):
+			_active_projectiles.erase(id)
+			_send("projectile_removed", {"id": id})
 
 
 func _send_bouncer(team: String) -> void:

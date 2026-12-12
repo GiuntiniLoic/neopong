@@ -175,22 +175,22 @@ func fire_projectile(pull_pos:Vector2):
 	var direction = pull_vector.normalized()
 	var distance = clamp(pull_pos.distance_to(midpoint), 0, max_pull_distance)
  
-	var impulse_force = direction * distance * slingshot_power_multiplier
+	var launch_velocity = direction * distance * slingshot_power_multiplier
  
 	# 1. Instantiate the projectile
-	var new_projectile = projectile_preload.instantiate() as RigidBody2D
+	var new_projectile := projectile_preload.instantiate() as SlingshotProjectile
  
 	# 2. Add it to the main game scene (so it moves independently of the slingshot node)
 	get_tree().current_scene.add_child(new_projectile)
  
-	# 3. Set its starting position to the center of the slingshot base
+	# 3. Set its starting position and collision layers
 	var world_midpoint = get_canvas_transform().affine_inverse() * midpoint
 	new_projectile.global_position = world_midpoint
 	new_projectile.collision_mask = ennemyBounceBar.collision_mask
 	new_projectile.collision_layer = collision_layer | ennemyBounceBar.collision_layer
  
-	# 4. Fire it
-	new_projectile.apply_central_impulse(impulse_force)
+	# 4. Fire it (enforces minimum speed inside SlingshotProjectile.launch)
+	new_projectile.launch(launch_velocity)
  
 	# 5. One shot per button press: reset and wait for the next activate()
 	reset_slingshot_state()
