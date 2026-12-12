@@ -7,7 +7,7 @@
 [ext_resource type="Script" uid="uid://c63xedkdjtehd" path="res://3D/test_vr_arena.gd" id="7_arena"]
 [ext_resource type="PackedScene" uid="uid://d27ebraycfd13" path="res://3D/Assets/rebondisseur_vr.tscn" id="8_eghe6"]
 [ext_resource type="Script" uid="uid://clkeass3xu4ag" path="res://3D/items/board_items.gd" id="8_items"]
-[ext_resource type="Script" path="res://3D/obstacles/board_obstacles.gd" id="9_obstacles"]
+[ext_resource type="Script" uid="uid://bqrysx2tb7rp5" path="res://3D/obstacles/board_obstacles.gd" id="9_obstacles"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6ivru"]
 albedo_texture = ExtResource("2_lbaqn")
