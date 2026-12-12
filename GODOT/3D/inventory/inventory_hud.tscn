@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cjk7pye60l3e1"]
 
-[ext_resource type="Script" path="res://3D/inventory/inventory_hud.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://c13sahqjr78g8" path="res://3D/inventory/inventory_hud.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://3D/inventory/inventory_slot.tscn" id="2_slot"]
 
 [sub_resource type="StandardMaterial3D" id="Material_panel"]
@@ -28,7 +28,6 @@ no_depth_test = true
 render_priority = 12
 outline_render_priority = 11
 text = "OBSTACLES"
-font_size = 32
 outline_size = 8
 
 [node name="Slots" type="Node3D" parent="." unique_id=1130617095]
