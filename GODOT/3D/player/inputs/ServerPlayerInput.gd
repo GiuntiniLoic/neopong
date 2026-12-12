@@ -35,6 +35,14 @@ func _on_network_message(type: String, data: Dictionary) -> void:
 	if right_arr.size() >= 3:
 		right_hand_position = Vector3(float(right_arr[0]), float(right_arr[1]), float(right_arr[2]))
 
+	var left_rot_arr: Array = data.get("left_hand_rot", [])
+	if left_rot_arr.size() >= 4:
+		left_hand_rotation = Quaternion(float(left_rot_arr[0]), float(left_rot_arr[1]), float(left_rot_arr[2]), float(left_rot_arr[3])).normalized()
+
+	var right_rot_arr: Array = data.get("right_hand_rot", [])
+	if right_rot_arr.size() >= 4:
+		right_hand_rotation = Quaternion(float(right_rot_arr[0]), float(right_rot_arr[1]), float(right_rot_arr[2]), float(right_rot_arr[3])).normalized()
+
 	left_hand_detected = bool(data.get("left_detected", false))
 	right_hand_detected = bool(data.get("right_detected", false))
 

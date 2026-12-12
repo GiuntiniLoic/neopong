@@ -23,7 +23,7 @@ transform = Transform3D(1, 0, 0, 0, 1.0000001, 0, 0, 0, 1.0000002, 0, 0, 0)
 script = ExtResource("2_exgap")
 
 [node name="XRCamera3D" type="XRCamera3D" parent="PuppetPlayer/XROrigin3D" unique_id=753570844]
-transform = Transform3D(-1, 0, -8.74228e-08, 0, 0.9999999, 0, 8.742278e-08, 0, -0.99999976, 0, 1.6615705, 0.050146926)
+transform = Transform3D(-1, 0, -8.74228e-08, 0, 0.9999999, 0, 8.742278e-08, 0, -0.99999976, 0, 1.5270078, 0.14)
 current = true
 
 [node name="InventoryHud" parent="PuppetPlayer/XROrigin3D/XRCamera3D" unique_id=1288130594 instance=ExtResource("7_inventory")]

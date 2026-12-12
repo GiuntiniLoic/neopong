@@ -49,7 +49,7 @@ func _center_xr_origin_yaw() -> void:
 
 
 func _lock_camera_position() -> void:
-	var target_head_pos := Vector3(0.0, _editor_camera_transform.origin.y, 0.0)
+	var target_head_pos := _editor_camera_transform.origin
 	position = target_head_pos - (basis * xr_camera.position)
 
 
