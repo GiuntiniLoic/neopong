@@ -1,0 +1,15 @@
+[gd_scene format=3 uid="uid://b42jpctrk0ggn"]
+
+[ext_resource type="AudioStream" uid="uid://d0qq2l1ip4s7r" path="res://common/assets/sounds/countdown-3-2-1-go.mp3" id="1_g6l4a"]
+[ext_resource type="Script" uid="uid://2nrsbf5ainvp" path="res://3D/ui/countdown/countdown_ui.gd" id="2_script"]
+
+[node name="CountdownUi" type="Node3D" unique_id=1354588422]
+script = ExtResource("2_script")
+
+[node name="CountdownLabel" type="Label3D" parent="." unique_id=2115591411]
+pixel_size = 0.004
+text = "3"
+font_size = 64
+
+[node name="Countdown" type="AudioStreamPlayer" parent="." unique_id=46379796]
+stream = ExtResource("1_g6l4a")

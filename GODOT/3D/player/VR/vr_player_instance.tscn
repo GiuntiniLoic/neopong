@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" uid="uid://bycpgbnggyr3r" path="res://3D/ui/score/score_ui.tscn" id="6_hixxe"]
 [ext_resource type="Script" uid="uid://dp87exre2erps" path="res://3D/player/VR/vr_player_instance.gd" id="6_vr_inst"]
 [ext_resource type="PackedScene" uid="uid://ddg5ubqyhi2qb" path="res://3D/ui/action_lines/action_lines.tscn" id="7_a2lyo"]
+[ext_resource type="PackedScene" uid="uid://b42jpctrk0ggn" path="res://3D/ui/countdown/countdown_ui.tscn" id="7_countdown"]
 [ext_resource type="PackedScene" uid="uid://cjk7pye60l3e1" path="res://3D/inventory/inventory_hud.tscn" id="7_inventory"]
 [ext_resource type="Script" uid="uid://d3xnh6rhsw32p" path="res://3D/obstacles/obstacle_placer.gd" id="8_placer"]
 [ext_resource type="PackedScene" path="res://3D/obstacles/obstacle_preview.tscn" id="9_preview"]
@@ -40,6 +41,9 @@ auto_velocity_limit = 30.0
 transform = Transform3D(1, -1.6394402e-08, 1.5509869e-09, 1.63944e-08, 0.98225886, -0.1875301, 1.5509656e-09, 0.1875301, 0.98225886, 7.741226e-08, 0.2454629, -0.8854922)
 
 [node name="ActionLines" parent="PuppetPlayer/XROrigin3D/XRCamera3D" unique_id=651716065 instance=ExtResource("7_a2lyo")]
+
+[node name="CountdownUi" parent="PuppetPlayer/XROrigin3D/XRCamera3D" unique_id=1354588422 instance=ExtResource("7_countdown")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.051221e-09, 0, -0.89646614)
 
 [node name="LeftHandController" type="XRController3D" parent="PuppetPlayer/XROrigin3D" unique_id=71718780]
 tracker = &"left_hand"
