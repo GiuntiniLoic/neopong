@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://dgjrnybfbslw3" path="res://3D/player/VR/vr_player_origin.gd" id="2_exgap"]
 [ext_resource type="Script" uid="uid://bof4t6ny4ydxs" path="res://3D/xr_input_reporter.gd" id="3_exgap"]
 [ext_resource type="Script" uid="uid://n34g738ns2qp" path="res://3D/network_test.gd" id="4_vmvsa"]
+[ext_resource type="PackedScene" uid="uid://cc6ngdqie8o8c" path="res://addons/godot-xr-tools/effects/vignette.tscn" id="5_n7au8"]
 [ext_resource type="Script" uid="uid://cyjua6qkc7602" path="res://3D/player/VR/vr_player_sync.gd" id="5_sync"]
 [ext_resource type="Script" uid="uid://dp87exre2erps" path="res://3D/player/VR/vr_player_instance.gd" id="6_vr_inst"]
 [ext_resource type="PackedScene" path="res://3D/inventory/inventory_hud.tscn" id="7_inventory"]
@@ -13,13 +14,7 @@
 script = ExtResource("6_vr_inst")
 
 [node name="PuppetPlayer" parent="." unique_id=2112230451 node_paths=PackedStringArray("player_input") groups=["local_vr_player"] instance=ExtResource("1_tsnp0")]
-speed = null
-accel = null
-deccel = null
-knockback_blend = null
-upward_force = null
 player_input = NodePath("../VRPlayerInput")
-stun_lenght = null
 
 [node name="XROrigin3D" type="XROrigin3D" parent="PuppetPlayer" unique_id=797896688]
 transform = Transform3D(1, 0, 0, 0, 1.0000001, 0, 0, 0, 1.0000002, 0, 0, 0)
@@ -31,6 +26,11 @@ current = true
 
 [node name="InventoryHud" parent="PuppetPlayer/XROrigin3D/XRCamera3D" unique_id=1288130594 instance=ExtResource("7_inventory")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.45, -0.85)
+
+[node name="Vignette" parent="PuppetPlayer/XROrigin3D/XRCamera3D" unique_id=1343276685 instance=ExtResource("5_n7au8")]
+fade = 0.1
+auto_fade_delay = 0.2
+auto_velocity_limit = 30.0
 
 [node name="LeftHandController" type="XRController3D" parent="PuppetPlayer/XROrigin3D" unique_id=71718780]
 tracker = &"left_hand"
