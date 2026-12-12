@@ -326,14 +326,14 @@ func handle_test_script():
 			
 		3: # Attaque surprise slingshot!
 			if !test_projectile_already_shot :
-				var proj:RigidBody2D = SLINGSHOT_PROJECTILE.instantiate() as RigidBody2D
+				var proj := SLINGSHOT_PROJECTILE.instantiate() as SlingshotProjectile
 				proj.global_position = slingshot_test_position.global_position
 				add_child(proj)
 				var proj_direction : Vector2 = proj.global_position.direction_to(rebondisseur_zone_rouge.latest_center_position)
 				var test_proj_speed := 400.0
 				proj.collision_layer = 258
 				proj.collision_mask = 258
-				proj.apply_central_impulse(proj_direction * test_proj_speed)
+				proj.launch(proj_direction * test_proj_speed)
 		
 				test_projectile_already_shot = true
 			
