@@ -8,6 +8,7 @@ class_name ObstacleBlock
 ##   - 1 hit left: darker, cracked (Visual/Cracks), shakes when hit, one pip lit
 ##   - time left: seconds and a bar above the block (Hud), blinking at the end
 ## Destroyed by hits: bursts. Expired: sinks into the floor.
+## PlaceSound (3D, heard from where the block lands) plays when a block is placed.
 
 @export var team_colors: Dictionary = {"blue": Color(0.25, 0.45, 1.0), "red": Color(1.0, 0.3, 0.3)}
 ## How much darker the block gets once damaged (0 = same color, 1 = black)
@@ -31,6 +32,7 @@ var remaining: float = 15.0  ## seconds, counted down locally between server mes
 @onready var _body: MeshInstance3D = $Visual/Body
 @onready var _cracks: Node3D = $Visual/Cracks
 @onready var _hud: Node3D = $Hud
+@onready var _place_sound: AudioStreamPlayer3D = $PlaceSound
 @onready var _time_label: Label3D = $Hud/TimeLabel
 @onready var _time_fill: MeshInstance3D = $Hud/TimeBarFill
 @onready var _pip1: MeshInstance3D = $Hud/Pip1
@@ -63,6 +65,11 @@ func setup(data: Dictionary) -> void:
 	lifetime = float(data.get("lifetime_ms", 15000)) / 1000.0
 	remaining = float(data.get("remaining_ms", lifetime * 1000.0)) / 1000.0
 	_update_state()
+
+	# Only a block that was just placed makes a sound (not the ones sent again
+	# to a headset that reconnects)
+	if remaining > lifetime - 0.5:
+		_place_sound.play()
 
 	# Brand new: pops in with a white flash
 	_visual.scale = Vector3.ONE * 0.05

@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://spectator/spectator_team_panel.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://spectator/spectator_inventory_slot.tscn" id="2_slot"]
+[ext_resource type="PackedScene" path="res://spectator/spectator_xp_bar.tscn" id="3_xp"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_inventory"]
 bg_color = Color(0.03, 0.03, 0.08, 0.65)
@@ -67,9 +68,9 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -90.0
-offset_top = -128.0
-offset_right = 90.0
+offset_left = -140.0
+offset_top = -160.0
+offset_right = 140.0
 offset_bottom = -20.0
 grow_horizontal = 2
 grow_vertical = 0
@@ -96,4 +97,7 @@ alignment = 1
 layout_mode = 2
 
 [node name="Slot2" parent="Inventory/Content/Slots" unique_id=1986263791 instance=ExtResource("2_slot")]
+layout_mode = 2
+
+[node name="XpBar" parent="Inventory/Content" unique_id=1124906743 instance=ExtResource("3_xp")]
 layout_mode = 2

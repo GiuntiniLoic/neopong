@@ -68,6 +68,6 @@ script = ExtResource("1_mlsec")
 
 [node name="sprite" type="AnimatedSprite2D" parent="." unique_id=1071818264]
 rotation = 3.1415927
-scale = Vector2(4, 4)
+scale = Vector2(2.5, 2.5)
 sprite_frames = SubResource("SpriteFrames_rmsmq")
 autoplay = "default"

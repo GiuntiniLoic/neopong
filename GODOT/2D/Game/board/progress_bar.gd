@@ -2,6 +2,8 @@ extends ProgressBar
 class_name PowerBar
 ## Power gauge ("XP bar"). It fills the whole private zone of a team on the table.
 ## While a power is active, the zone glows in the color of that power.
+## It does not fill over time: it gains XP from goals (ux.gd) and from the XP orbs the
+## team's VR player picks up (add_xp, called by table_sync.gd on xp_gain).
 
 signal barHalfFull(state: bool)
 signal barFull
@@ -60,6 +62,11 @@ func on_game_over() -> void:
 	gameStarted = false
 
 
+## Connected in board.tscn: the match starts when the countdown ends.
+func _on_countdown_countdown_finished() -> void:
+	gameStarted = true
+
+
 func _process(delta: float) -> void:
 	_time += delta
 	if gameStarted:
@@ -67,9 +74,17 @@ func _process(delta: float) -> void:
 	_update_style()
 
 
+## Adds XP: `fraction` of the whole bar (0.1 = 10%). Also works while a power is draining it.
+func add_xp(fraction: float) -> void:
+	if not gameStarted:
+		return
+	value = minf(value + max_value * fraction, max_value)
+
+
 func _update_gauge(delta: float) -> void:
 	if not isDepleting:
-		value += 1
+		# No gain over time: XP comes from goals and XP orbs. Unlock the powers when
+		# the bar reaches half / full, whatever filled it.
 		if value >= max_value / 2.0 and not isHalfFull:
 			isHalfFull = true
 			barHalfFull.emit(true)

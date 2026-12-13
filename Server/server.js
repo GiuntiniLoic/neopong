@@ -16,13 +16,20 @@ const COUNTDOWN_S = 4;            // "3, 2, 1, GO!" on the table
 const STATE_BROADCAST_MS = 1000;  // game_state sent every second while running
 const SPAWN_INTERVAL_MS = Number(process.env.SPAWN_INTERVAL ?? 8000);  // delay between two spawns of a kind
 
-// Board items spawned by the server (issue #7). Only the obstacle boxes for now:
-// add a line here for the exp orbs later.
+// Board items spawned by the server (issue #7): item boxes (an obstacle for the inventory)
+// and XP orbs (fill the team's XP bar on the table).
 //   max:        how many of this kind can be on the board at the same time
 //   intervalMs: delay between two spawns, and before a collected one comes back
 const ITEM_RULES = {
     obstacle_box: { max: 2, intervalMs: SPAWN_INTERVAL_MS },
+    exp_orb:      { max: 5, intervalMs: Number(process.env.ORB_INTERVAL ?? 3000) },
 };
+
+// XP orbs: picking one up adds ORB_XP_GAIN (fraction of the bar) to the team's XP bar on
+// the table, which owns the bars (xp_gain message). A player whose bar is already full
+// cannot pick one up: the orb stays for the other player.
+const ORB_XP_GAIN = 0.1;
+const XP_FULL = 0.999;   // power_gauge value (0..1, sent by the table) considered full
 const FIRST_SPAWN_DELAY_MS = 3000;   // first items appear 3 s after "GO!"
 
 // Inventories (issue #7, task 4.2): each VR team has INVENTORY_SLOTS slots, each
@@ -49,7 +56,7 @@ const BALL_RADIUS_M = 2.1;
 // (x ~ 0.21 and x ~ 0.79): items stay in the middle field, a few meters away from them.
 const SPAWN_AREA = { minX: 0.27, maxX: 0.73, minY: 0.12, maxY: 0.88 };
 const BOARD_SIZE_M = { x: 128, y: 72 };
-const MIN_ITEM_DISTANCE_M = 15;      // between two items
+const MIN_ITEM_DISTANCE_M = 10;      // between two items (boxes and orbs)
 const MIN_PLAYER_DISTANCE_M = 6;     // not right on top of a VR player
 const TEAMS = ['blue', 'red'];
 
@@ -494,6 +501,14 @@ const HANDLERS = {
         if (socket.role !== 'vr') return;
         const item = items.get(id);
         if (!item) return;  // already taken by the other player
+        if (item.kind === 'exp_orb') {
+            const gauge = stored.get(`power_gauge:${socket.team}`)?.data?.value ?? 0;
+            if (gauge >= XP_FULL) {
+                // Full bar: the orb stays on the field for the other player
+                return send(socket, 'item_collect_refused', { id, reason: 'xp_full' });
+            }
+            sendTo(toRole('table'), 'xp_gain', { team: socket.team, amount: ORB_XP_GAIN });
+        }
         if (item.kind === 'obstacle_box') {
             const obstacle = { kind: OBSTACLE_KINDS[Math.floor(Math.random() * OBSTACLE_KINDS.length)] };
             if (!addToInventory(socket.team, obstacle)) {
@@ -660,6 +675,7 @@ const COMMANDS = {
         console.log('  ball <x> <y>    put the ball at a board position (0..1) on the headsets');
         console.log('  ball demo       a ball bouncing around the board for 15 s');
         console.log('  box             spawn an item box now (max 2), to test in VR');
+        console.log('  orb             spawn an XP orb now (max 5), to test in VR');
         console.log('  items           list the items on the board');
         console.log('  inventory       show both teams\' inventories');
         console.log('  give <team>     put an obstacle in a team\'s inventory');
@@ -695,6 +711,10 @@ const COMMANDS = {
     /** box: spawns an item box now (any phase, ignores the timer), to test in VR. */
     box() {
         if (!spawnItem('obstacle_box')) console.log(`No box spawned: already ${ITEM_RULES.obstacle_box.max} on the board, or no free spot.`);
+    },
+    /** orb: spawns an XP orb now (any phase, ignores the timer), to test in VR. */
+    orb() {
+        if (!spawnItem('exp_orb')) console.log(`No orb spawned: already ${ITEM_RULES.exp_orb.max} on the board, or no free spot.`);
     },
     /** items: lists the items on the board. */
     items() {

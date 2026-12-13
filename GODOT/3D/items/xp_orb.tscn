@@ -1,0 +1,54 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://3D/items/xp_orb.gd" id="1_script"]
+
+[sub_resource type="StandardMaterial3D" id="Material_core"]
+shading_mode = 0
+albedo_color = Color(0.55, 1, 0.6, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_core"]
+material = SubResource("Material_core")
+radius = 0.3
+height = 0.6
+radial_segments = 24
+rings = 12
+
+[sub_resource type="StandardMaterial3D" id="Material_halo"]
+transparency = 1
+blend_mode = 1
+cull_mode = 1
+shading_mode = 0
+albedo_color = Color(0.2, 1, 0.35, 0.35)
+
+[sub_resource type="SphereMesh" id="SphereMesh_halo"]
+material = SubResource("Material_halo")
+radius = 0.55
+height = 1.1
+radial_segments = 24
+rings = 12
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_pickup"]
+radius = 0.9
+
+[node name="XpOrb" type="Node3D" unique_id=1418690213]
+script = ExtResource("1_script")
+
+[node name="Floater" type="Node3D" parent="." unique_id=1263720534]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+
+[node name="Core" type="MeshInstance3D" parent="Floater" unique_id=1960874528]
+cast_shadow = 0
+mesh = SubResource("SphereMesh_core")
+
+[node name="Halo" type="MeshInstance3D" parent="Floater" unique_id=1597732680]
+cast_shadow = 0
+mesh = SubResource("SphereMesh_halo")
+
+[node name="PickupArea" type="Area3D" parent="." unique_id=1871394062]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="PickupArea" unique_id=1530640819]
+shape = SubResource("SphereShape3D_pickup")

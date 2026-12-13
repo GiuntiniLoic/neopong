@@ -1,8 +1,8 @@
 extends Node3D
 class_name InventoryHud
-## Inventory of the local VR player (issue #7, task 4.2), shown at the bottom of
-## the view (scene: inventory_hud.tscn, placed under the XRCamera3D of
-## vr_player_instance.tscn). Each slot (InventorySlot) holds one obstacle.
+## Inventory of the local VR player (issue #7, task 4.2), shown in the top-left corner
+## of the view (scene: inventory_hud.tscn, placed under the XRCamera3D of
+## vr_player_instance.tscn, tilted to face the eyes). Each slot (InventorySlot) holds one obstacle.
 ##
 ## The server owns the inventory: this only displays the "inventory" messages of
 ## this headset's team, and flashes the slots when a box is refused because the
@@ -28,8 +28,9 @@ func _on_network_message(type: String, data: Dictionary) -> void:
 			if data.get("team") == Network.team:
 				_show(data.get("slots", []))
 		"item_collect_refused":
-			for slot in _slots:
-				slot.flash_refused()
+			if data.get("reason") == "inventory_full":
+				for slot in _slots:
+					slot.flash_refused()
 
 
 func _show(slots: Array) -> void:

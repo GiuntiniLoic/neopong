@@ -1,8 +1,8 @@
 extends Control
 class_name SpectatorTeamPanel
 ## Overlay of one half of the spectator screen (spectator_team_panel.tscn):
-## the team's name, its VR player's inventory, and "Waiting for the ... player"
-## while that player is not connected.
+## the team's name, its VR player's inventory and the team's XP bar, and
+## "Waiting for the ... player" while that player is not connected.
 
 @export_enum("blue", "red") var team: String = "blue"
 @export var team_colors: Dictionary = {"blue": Color(0.35, 0.55, 1.0), "red": Color(1.0, 0.35, 0.35)}
@@ -11,6 +11,7 @@ class_name SpectatorTeamPanel
 @onready var _waiting: Control = $Waiting
 @onready var _waiting_label: Label = $Waiting/Label
 @onready var _slots: Array[Node] = $Inventory/Content/Slots.get_children()
+@onready var _xp_bar: SpectatorXpBar = $Inventory/Content/XpBar
 
 
 func _ready() -> void:
@@ -18,6 +19,7 @@ func _ready() -> void:
 	_team_label.text = team.to_upper()
 	_team_label.add_theme_color_override("font_color", color)
 	_waiting_label.text = "Waiting for the %s player..." % team.to_upper()
+	_xp_bar.team = team
 	if team == "blue":
 		# Blue is the right half: name in the top-right corner, away from the scoreboard
 		_team_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24)
