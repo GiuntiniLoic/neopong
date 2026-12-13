@@ -3,6 +3,8 @@ extends ProgressBar
 signal barHalfFull(state:bool)
 signal barFull
 signal barDepleted
+@export var depletion_duration: float = 5.0
+
 var isHalfFull: bool
 var isFull: bool
 var isDepleting: bool
@@ -45,7 +47,7 @@ func _process(delta: float) -> void:
 			if (isHalfFull):
 				isHalfFull = false
 				barHalfFull.emit(false)
-			value -= self.max_value / 500
+			value -= (self.max_value / depletion_duration) * delta
 			if (value <= 0 && isDepleting):
 				value = 0
 				isDepleting = false

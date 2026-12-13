@@ -1,0 +1,81 @@
+[gd_scene format=3 uid="uid://coerdjqxvfpke"]
+
+[ext_resource type="PackedScene" uid="uid://bwhwu0on6g28x" path="res://3D/player/VR/vr_player_instance.tscn" id="1_ynem4"]
+[ext_resource type="Script" uid="uid://daj0kc5n0frtm" path="res://3D/waiting_room/waiting_room.gd" id="2_wait"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_1xdq2"]
+size = Vector3(10, 0.5, 10)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_uhwdc"]
+size = Vector3(10, 0.5, 10)
+
+[node name="WaitingRoom" type="Node3D" unique_id=363494680]
+script = ExtResource("2_wait")
+
+[node name="VrPlayerInstance" parent="." unique_id=487555649 instance=ExtResource("1_ynem4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.382056, 0)
+
+[node name="Building" type="Node3D" parent="." unique_id=1993634217]
+
+[node name="Ceiling" type="MeshInstance3D" parent="Building" unique_id=1529214145]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10, 0)
+mesh = SubResource("BoxMesh_1xdq2")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Building/Ceiling" unique_id=1004016589]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Building/Ceiling/StaticBody3D" unique_id=1489157866]
+shape = SubResource("BoxShape3D_uhwdc")
+
+[node name="Floor" type="MeshInstance3D" parent="Building" unique_id=2108527663]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.062760234, 0)
+mesh = SubResource("BoxMesh_1xdq2")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Building/Floor" unique_id=301485807]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Building/Floor/StaticBody3D" unique_id=203348322]
+shape = SubResource("BoxShape3D_uhwdc")
+
+[node name="Wall1" type="MeshInstance3D" parent="Building" unique_id=105590860]
+transform = Transform3D(1, 0, 0, 0, -4.3711385e-08, -0.99999994, 0, 0.99999994, -4.3711385e-08, 0, 5, 5)
+mesh = SubResource("BoxMesh_1xdq2")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Building/Wall1" unique_id=193471323]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Building/Wall1/StaticBody3D" unique_id=1520981068]
+shape = SubResource("BoxShape3D_uhwdc")
+
+[node name="Wall2" type="MeshInstance3D" parent="Building" unique_id=1867033151]
+transform = Transform3D(1, 0, 0, 0, -4.3711385e-08, -0.99999994, 0, 0.99999994, -4.3711385e-08, 0, 5, -5)
+mesh = SubResource("BoxMesh_1xdq2")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Building/Wall2" unique_id=417078305]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Building/Wall2/StaticBody3D" unique_id=51225963]
+shape = SubResource("BoxShape3D_uhwdc")
+
+[node name="Wall3" type="MeshInstance3D" parent="Building" unique_id=24317108]
+transform = Transform3D(-4.371139e-08, 0.99999994, -4.3711385e-08, 0, -4.3711385e-08, -0.99999994, -1, -4.3711385e-08, 1.9106853e-15, -5, 5, 0)
+mesh = SubResource("BoxMesh_1xdq2")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Building/Wall3" unique_id=813229787]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Building/Wall3/StaticBody3D" unique_id=784132645]
+shape = SubResource("BoxShape3D_uhwdc")
+
+[node name="Wall4" type="MeshInstance3D" parent="Building" unique_id=1853530827]
+transform = Transform3D(-4.371139e-08, 0.99999994, -4.3711385e-08, 0, -4.3711385e-08, -0.99999994, -1, -4.3711385e-08, 1.9106853e-15, 5, 5, 0)
+mesh = SubResource("BoxMesh_1xdq2")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Building/Wall4" unique_id=1109133006]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Building/Wall4/StaticBody3D" unique_id=918873761]
+shape = SubResource("BoxShape3D_uhwdc")
+
+[node name="OmniLight3D" type="OmniLight3D" parent="." unique_id=666647590]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.474874, 0)
+omni_range = 15.472
+
+[node name="Label3D" type="Label3D" parent="." unique_id=781965854]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 2.0629354, 4.6764765)
+text = "WAITING ROOM"
+font_size = 100

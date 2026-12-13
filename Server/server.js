@@ -1,17 +1,56 @@
 import { WebSocketServer, WebSocket } from 'ws';
 import os from 'os';
 import readline from 'readline';
+import dgram from 'dgram';
 
 // ---------------------------------------------------------------------------
 // Configuration
 // ---------------------------------------------------------------------------
 const PORT = 8081;
+// Discovery: the games broadcast "NEOPONG_DISCOVER" on this UDP port to find the
+// server on the local network, so nobody has to type the PC's IP address anywhere.
+const DISCOVERY_PORT = 8082;
+const DISCOVERY_MESSAGE = 'NEOPONG_DISCOVER';
 const GAME_DURATION_S = Number(process.env.GAME_DURATION ?? 180);     // 3 minutes, same as board.gd
 const COUNTDOWN_S = 4;            // "3, 2, 1, GO!" on the table
 const STATE_BROADCAST_MS = 1000;  // game_state sent every second while running
-const SPAWN_INTERVAL_MS = Number(process.env.SPAWN_INTERVAL ?? 8000);  // a new board item every 8 s while playing
-const MAX_ITEMS = 6;
-const ITEM_KINDS = ['exp_orb', 'obstacle_box'];
+const SPAWN_INTERVAL_MS = Number(process.env.SPAWN_INTERVAL ?? 8000);  // delay between two spawns of a kind
+
+// Board items spawned by the server (issue #7). Only the obstacle boxes for now:
+// add a line here for the exp orbs later.
+//   max:        how many of this kind can be on the board at the same time
+//   intervalMs: delay between two spawns, and before a collected one comes back
+const ITEM_RULES = {
+    obstacle_box: { max: 2, intervalMs: SPAWN_INTERVAL_MS },
+};
+const FIRST_SPAWN_DELAY_MS = 3000;   // first items appear 3 s after "GO!"
+
+// Inventories (issue #7, task 4.2): each VR team has INVENTORY_SLOTS slots, each
+// holding one obstacle. Picking up an item box puts a random obstacle from
+// OBSTACLE_KINDS in the first free slot; a full inventory refuses the box.
+const INVENTORY_SLOTS = 2;
+const OBSTACLE_KINDS = ['obstacle'];   // one generic kind until the obstacles are designed
+
+// Obstacles placed by the VR players (issue #7, task 4.3). The server owns them: it checks
+// the request, takes the obstacle out of the inventory, counts the ball's hits (reported by
+// the table, which simulates the ball) and removes them after OBSTACLE_MAX_HITS hits or
+// OBSTACLE_LIFETIME_MS, whichever comes first.
+const OBSTACLE_MAX_HITS = 2;
+const OBSTACLE_LIFETIME_MS = Number(process.env.OBSTACLE_LIFETIME ?? 15000);
+// Square obstacles, axis-aligned. Keep in sync with the scenes:
+// GODOT/3D/obstacles/obstacle_block.tscn (6 m) and GODOT/2D/Game/obstacle/obstacle_block_2d.tscn (60 px).
+const OBSTACLE_SIZE_M = 6;
+const OBSTACLE_AREA = { minX: 0.21, maxX: 0.79, minY: 0, maxY: 1 };  // middle field, between the camp walls
+const OBSTACLE_MIN_GAP_M = 1;        // free space required between two obstacles
+const BALL_RADIUS_M = 2.1;
+
+// Where items can spawn, in board coordinates (0..1). x runs along the 128 m of the
+// floor, y across its 72 m. The camps end at the walls in test-VR.tscn
+// (x ~ 0.21 and x ~ 0.79): items stay in the middle field, a few meters away from them.
+const SPAWN_AREA = { minX: 0.27, maxX: 0.73, minY: 0.12, maxY: 0.88 };
+const BOARD_SIZE_M = { x: 128, y: 72 };
+const MIN_ITEM_DISTANCE_M = 15;      // between two items
+const MIN_PLAYER_DISTANCE_M = 6;     // not right on top of a VR player
 const TEAMS = ['blue', 'red'];
 
 // ---------------------------------------------------------------------------
@@ -24,19 +63,19 @@ const ROUTES = {
     // Table -> VR headsets
     ball_state:         { from: ['table'], to: 'vr' },       // position, velocity
     bouncer_state:      { from: ['table'], to: 'vr' },       // fingers of a rebondisseur
+    projectile_state:   { from: ['table'], to: 'vr' },       // { id, x, y, vx, vy }
+    projectile_removed: { from: ['table'], to: 'vr' },       // { id }
 
     // VR -> table + other headset
     player_state:       { from: ['vr'], to: 'others' },      // position, rotation, hands
-    obstacle_placed:    { from: ['vr'], to: 'others' },
-    obstacle_moved:     { from: ['vr'], to: 'others' },
-    obstacle_destroyed: { from: ['vr'], to: 'others' },
 
     // VR -> other headset only
+    player_input:       { from: ['vr'], to: 'other_vr' },    // move, look yaw, hand IK targets
     player_anim:        { from: ['vr'], to: 'other_vr' },    // ragdoll, walk, run, punch...
 
     // Table -> VR headsets (for now the table owns the powers, see PROTOCOL.md)
     power_gauge:        { from: ['table'], to: 'vr' },       // { team, value 0..1 }
-    power_activate:     { from: ['table'], to: 'vr' },       // { team, power: slingshot | vacuum }
+    power_activate:     { from: ['table'], to: 'vr' },       // { team, power: slingshot | boost }
 };
 
 // Relayed messages whose last value is stored, so a client that (re)connects
@@ -45,11 +84,13 @@ const STORED = {
     ball_state:    () => 'ball',
     bouncer_state: (d) => d.team,
     player_state:  (d) => d.team,
+    player_input:  (d) => d.team,
     player_anim:   (d) => d.team,
     power_gauge:   (d) => d.team,
 };
 const stored = new Map();         // "type:key" -> { type, data, sender }
-const obstacles = new Map();      // obstacle id -> { data, sender }
+const placedObstacles = new Map(); // obstacle id -> { id, team, kind, x, y, hp, expiresAt }
+let nextObstacleId = 1;
 
 // ---------------------------------------------------------------------------
 // Server-owned state: game (timer, scores, phase) and board items (spawning)
@@ -65,6 +106,8 @@ let nextItemId = 1;
 let nextClientId = 1;
 let nextPingId = 1;
 const pendingPings = new Map();   // ping id -> timestamp, for the console "ping" command
+const inventories = {};               // team -> array of INVENTORY_SLOTS slots: { kind } or null
+const vrSessions = new Map();     // token -> { id, team, socket } for reconnect identity preservation
 
 const server = new WebSocketServer({ port: PORT, host: '0.0.0.0' });
 
@@ -119,24 +162,21 @@ function setPhase(phase, durationS = 0) {
     game.phase = phase;
     game.endsAt = Date.now() + durationS * 1000;
     console.log(`Phase -> ${phase}`);
-    if (phase !== 'playing') clearItems();
+    if (phase !== 'playing') {
+        clearItems();
+        clearObstacles();
+    }
     broadcastGameState();
 }
 
 function clearStoredState() {
     stored.clear();
-    obstacles.clear();
 }
 
-/** Stores a relayed message (see STORED) or updates the obstacle list. */
+/** Stores a relayed message (see STORED). */
 function storeRelayed(type, data, sender) {
     if (STORED[type]) {
         stored.set(`${type}:${STORED[type](data)}`, { type, data, sender });
-    } else if (type === 'obstacle_placed' || type === 'obstacle_moved') {
-        const previous = obstacles.get(data.id)?.data ?? {};
-        obstacles.set(data.id, { data: { ...previous, ...data }, sender });
-    } else if (type === 'obstacle_destroyed') {
-        obstacles.delete(data.id);
     }
 }
 
@@ -145,11 +185,7 @@ function sendStoredState(socket) {
     for (const { type, data, sender } of stored.values()) {
         if (sender !== socket && targetFilter(ROUTES[type].to, sender)(socket)) send(socket, type, data);
     }
-    for (const { data, sender } of obstacles.values()) {
-        if (sender !== socket && targetFilter(ROUTES.obstacle_placed.to, sender)(socket)) {
-            send(socket, 'obstacle_placed', data);
-        }
-    }
+    for (const obstacle of placedObstacles.values()) send(socket, 'obstacle_placed', obstacleMessage(obstacle));
 }
 
 /** Forgets what a disconnected client sent (its player, its bouncers...). */
@@ -159,8 +195,107 @@ function forgetSender(socket) {
     }
 }
 
+// ---------------------------------------------------------------------------
+// Obstacles (task 4.3)
+// ---------------------------------------------------------------------------
+function obstacleMessage(obstacle) {
+    return {
+        id: obstacle.id, team: obstacle.team, kind: obstacle.kind,
+        x: obstacle.x, y: obstacle.y, size_m: OBSTACLE_SIZE_M,
+        hp: obstacle.hp, max_hp: OBSTACLE_MAX_HITS,
+        lifetime_ms: OBSTACLE_LIFETIME_MS,
+        remaining_ms: Math.max(0, obstacle.expiresAt - Date.now()),
+    };
+}
+
+/** Moves a requested position inside OBSTACLE_AREA, so the whole box stays in the field. */
+function clampObstaclePosition(x, y) {
+    const halfX = OBSTACLE_SIZE_M / 2 / BOARD_SIZE_M.x;
+    const halfY = OBSTACLE_SIZE_M / 2 / BOARD_SIZE_M.y;
+    const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+    return {
+        x: +clamp(x, OBSTACLE_AREA.minX + halfX, OBSTACLE_AREA.maxX - halfX).toFixed(3),
+        y: +clamp(y, OBSTACLE_AREA.minY + halfY, OBSTACLE_AREA.maxY - halfY).toFixed(3),
+    };
+}
+
+/** Distance in meters from a board point to the edge of an obstacle placed at `pos` (0 inside). */
+function distanceToObstacleM(pos, point) {
+    const half = OBSTACLE_SIZE_M / 2;
+    const dx = Math.max(Math.abs(point.x - pos.x) * BOARD_SIZE_M.x - half, 0);
+    const dy = Math.max(Math.abs(point.y - pos.y) * BOARD_SIZE_M.y - half, 0);
+    return Math.hypot(dx, dy);
+}
+
+/** Why an obstacle cannot be placed at `pos`, or null if it can. */
+function obstaclePlacementProblem(pos) {
+    for (const other of placedObstacles.values()) {
+        const apart = OBSTACLE_SIZE_M + OBSTACLE_MIN_GAP_M;
+        if (Math.abs(other.x - pos.x) * BOARD_SIZE_M.x < apart && Math.abs(other.y - pos.y) * BOARD_SIZE_M.y < apart) {
+            return 'too_close_to_obstacle';
+        }
+    }
+    const ball = stored.get('ball_state:ball')?.data;
+    // Margin: the ball moves ~1.5 m between two ball_state updates
+    if (ball && distanceToObstacleM(pos, ball) < BALL_RADIUS_M + 3) return 'ball_in_the_way';
+    for (const [key, entry] of stored) {
+        if (key.startsWith('player_state:') && distanceToObstacleM(pos, entry.data) < 0.5) return 'player_in_the_way';
+    }
+    return null;
+}
+
+function createObstacle(team, kind, pos) {
+    const obstacle = {
+        id: nextObstacleId++, team, kind, x: pos.x, y: pos.y,
+        hp: OBSTACLE_MAX_HITS, expiresAt: Date.now() + OBSTACLE_LIFETIME_MS,
+    };
+    placedObstacles.set(obstacle.id, obstacle);
+    broadcast('obstacle_placed', obstacleMessage(obstacle));
+    console.log(`${team} placed obstacle #${obstacle.id} at (${pos.x}, ${pos.y})`);
+    return obstacle;
+}
+
+/** reason: 'hits' (ball), 'expired' (lifetime over) or 'cleared' (match over / reset). */
+function destroyObstacle(id, reason) {
+    if (!placedObstacles.delete(id)) return;
+    broadcast('obstacle_destroyed', { id, reason });
+    if (reason !== 'cleared') console.log(`Obstacle #${id} destroyed (${reason})`);
+}
+
+function clearObstacles() {
+    for (const id of [...placedObstacles.keys()]) destroyObstacle(id, 'cleared');
+}
+
+function expireObstacles(now) {
+    for (const obstacle of [...placedObstacles.values()]) {
+        if (now >= obstacle.expiresAt) destroyObstacle(obstacle.id, 'expired');
+    }
+}
+
+function emptyInventories() {
+    for (const team of TEAMS) inventories[team] = new Array(INVENTORY_SLOTS).fill(null);
+}
+emptyInventories();
+
+const inventoryMessage = (team) => ({ team, slots: inventories[team] });
+const broadcastInventory = (team) => broadcast('inventory', inventoryMessage(team));
+
+/** Puts an obstacle in the team's first free slot. Returns false if the inventory is full. */
+function addToInventory(team, obstacle) {
+    const slot = inventories[team].indexOf(null);
+    if (slot === -1) return false;
+    inventories[team][slot] = obstacle;
+    broadcastInventory(team);
+    return true;
+}
+
 function resetGame() {
     clearStoredState();
+    emptyInventories();
+    for (const team of TEAMS) broadcastInventory(team);
+    for (const [token, session] of vrSessions) {
+        if (!session.socket) vrSessions.delete(token);
+    }
     game.scores = { blue: 0, red: 0 };
     game.ready = { blue: false, red: false };
     setPhase('lobby');
@@ -171,27 +306,67 @@ function clearItems() {
     items.clear();
 }
 
-function spawnItem() {
-    if (items.size >= MAX_ITEMS) return;
-    const item = {
-        id: nextItemId++,
-        kind: ITEM_KINDS[Math.floor(Math.random() * ITEM_KINDS.length)],
-        // Normalized board coordinates (0..1), with a margin so items aren't on the edges
-        x: 0.1 + Math.random() * 0.8,
-        y: 0.1 + Math.random() * 0.8,
-    };
+/** Distance in meters between two board positions (0..1). */
+function boardDistanceM(a, b) {
+    return Math.hypot((a.x - b.x) * BOARD_SIZE_M.x, (a.y - b.y) * BOARD_SIZE_M.y);
+}
+
+function countItems(kind) {
+    let n = 0;
+    for (const item of items.values()) if (item.kind === kind) n++;
+    return n;
+}
+
+/** A random free position in SPAWN_AREA, or null if none was found. */
+function findSpawnPosition() {
+    const players = [...stored.entries()]
+        .filter(([key]) => key.startsWith('player_state:'))
+        .map(([, entry]) => entry.data);
+    for (let attempt = 0; attempt < 30; attempt++) {
+        const pos = {
+            x: SPAWN_AREA.minX + Math.random() * (SPAWN_AREA.maxX - SPAWN_AREA.minX),
+            y: SPAWN_AREA.minY + Math.random() * (SPAWN_AREA.maxY - SPAWN_AREA.minY),
+        };
+        const nearItem = [...items.values()].some((item) => boardDistanceM(pos, item) < MIN_ITEM_DISTANCE_M);
+        const nearPlayer = players.some((p) => boardDistanceM(pos, p) < MIN_PLAYER_DISTANCE_M);
+        if (!nearItem && !nearPlayer) return pos;
+    }
+    return null;
+}
+
+/** Spawns one item of `kind` if there is room. Returns true if it did. */
+function spawnItem(kind) {
+    if (countItems(kind) >= ITEM_RULES[kind].max) return false;
+    const pos = findSpawnPosition();
+    if (!pos) return false;
+    const item = { id: nextItemId++, kind, x: +pos.x.toFixed(3), y: +pos.y.toFixed(3) };
     items.set(item.id, item);
     sendTo(toRole('vr'), 'item_spawned', item);
+    console.log(`Spawned ${kind} #${item.id} at (${item.x}, ${item.y})`);
+    return true;
+}
+
+const nextSpawnAt = {};   // kind -> timestamp of its next spawn attempt
+
+function scheduleFirstSpawns(now) {
+    for (const kind of Object.keys(ITEM_RULES)) nextSpawnAt[kind] = now + FIRST_SPAWN_DELAY_MS;
+}
+
+function updateSpawns(now) {
+    for (const [kind, rule] of Object.entries(ITEM_RULES)) {
+        if (now < nextSpawnAt[kind] || countItems(kind) >= rule.max) continue;
+        // Spawned: wait the interval. No free spot (players everywhere?): retry in 1 s.
+        nextSpawnAt[kind] = now + (spawnItem(kind) ? rule.intervalMs : 1000);
+    }
 }
 
 // Main loop: phase transitions, periodic game_state, item spawning
 let lastStateBroadcast = 0;
-let lastSpawn = 0;
 setInterval(() => {
     const now = Date.now();
     if (game.phase === 'countdown' && now >= game.endsAt) {
         setPhase('playing', GAME_DURATION_S);
-        lastSpawn = now;
+        scheduleFirstSpawns(now);
     } else if (game.phase === 'playing' && now >= game.endsAt) {
         setPhase('finished');
     }
@@ -202,26 +377,65 @@ setInterval(() => {
         broadcastGameState();
     }
 
-    if (game.phase === 'playing' && now - lastSpawn >= SPAWN_INTERVAL_MS) {
-        lastSpawn = now;
-        spawnItem();
+    if (game.phase === 'playing') {
+        updateSpawns(now);
     }
+    expireObstacles(now);
 }, 100);
 
 // ---------------------------------------------------------------------------
 // Messages handled by the server itself
 // ---------------------------------------------------------------------------
 const HANDLERS = {
-    /** First message of every client: { role: 'table' | 'vr', team?: 'blue' | 'red' } */
-    hello(socket, { role, team }) {
+    /** First message of every client: { role: 'table' | 'vr', team?: 'blue' | 'red', token?: string } */
+    hello(socket, { role, token }) {
         if (role !== 'table' && role !== 'vr') {
             return send(socket, 'error', { message: `Unknown role '${role}'` });
         }
-        if (role === 'vr' && !TEAMS.includes(team)) {
-            return send(socket, 'error', { message: "A VR client needs a team: 'blue' or 'red'" });
+
+        let assignedTeam = null;
+        if (role === 'vr') {
+            const sessionToken = typeof token === 'string' && token.length > 0 ? token : `anon-${socket.id}`;
+            const existing = vrSessions.get(sessionToken);
+
+            if (existing) {
+                // Reconnecting player: preserve their original id and team.
+                if (existing.socket && existing.socket !== socket) {
+                    existing.socket.replaced = true;
+                    forgetSender(existing.socket);
+                    existing.socket.close(1000, 'Replaced by reconnect');
+                }
+                socket.id = existing.id;
+                assignedTeam = existing.team;
+                existing.socket = socket;
+                socket.vrToken = sessionToken;
+            } else {
+                // New VR player: max 2 connected VR players at a time.
+                const connectedTeams = new Set(
+                    [...vrSessions.values()].filter((s) => s.socket !== null).map((s) => s.team)
+                );
+                if (connectedTeams.size >= TEAMS.length) {
+                    return send(socket, 'error', { message: 'Both VR teams (blue and red) are already taken' });
+                }
+
+                // Prefer a completely unreserved team; otherwise reclaim a disconnected slot.
+                const reservedTeams = new Set([...vrSessions.values()].map((s) => s.team));
+                assignedTeam = TEAMS.find((t) => !reservedTeams.has(t))
+                    ?? TEAMS.find((t) => !connectedTeams.has(t));
+
+                for (const [oldToken, session] of vrSessions) {
+                    if (session.team === assignedTeam && session.socket === null) {
+                        vrSessions.delete(oldToken);
+                    }
+                }
+
+                vrSessions.set(sessionToken, { id: socket.id, team: assignedTeam, socket });
+                socket.vrToken = sessionToken;
+            }
         }
+
         socket.role = role;
-        socket.team = role === 'vr' ? team : null;
+        socket.team = assignedTeam;
         console.log(`Client #${socket.id} is ${role}${socket.team ? ` (${socket.team})` : ''}`);
 
         send(socket, 'hello_ack', { id: socket.id, role, team: socket.team });
@@ -231,6 +445,14 @@ const HANDLERS = {
             for (const item of items.values()) send(socket, 'item_spawned', item);
         }
         sendStoredState(socket);
+        for (const team of TEAMS) send(socket, 'inventory', inventoryMessage(team));
+
+        // Notify the new client about already-connected VR players, and vice versa
+        for (const client of server.clients) {
+            if (client !== socket && client.role === 'vr') {
+                send(socket, 'client_joined', { id: client.id, role: client.role, team: client.team });
+            }
+        }
         sendTo((c) => c !== socket, 'client_joined', { id: socket.id, role, team: socket.team });
     },
 
@@ -245,6 +467,8 @@ const HANDLERS = {
         game.ready[team] = Boolean(ready);
 
         if (game.phase === 'lobby' && game.ready.blue && game.ready.red) {
+            emptyInventories();
+            for (const team of TEAMS) broadcastInventory(team);
             setPhase('countdown', COUNTDOWN_S);
         } else {
             // Once the countdown has started the match is committed, like on the table
@@ -266,22 +490,28 @@ const HANDLERS = {
         if (socket.role !== 'vr') return;
         const item = items.get(id);
         if (!item) return;  // already taken by the other player
+        if (item.kind === 'obstacle_box') {
+            const obstacle = { kind: OBSTACLE_KINDS[Math.floor(Math.random() * OBSTACLE_KINDS.length)] };
+            if (!addToInventory(socket.team, obstacle)) {
+                // Full: the box stays on the board, the headset shows it
+                return send(socket, 'item_collect_refused', { id, reason: 'inventory_full' });
+            }
+        }
         items.delete(id);
         broadcast('item_removed', { id, kind: item.kind, team: socket.team });
+        console.log(`${socket.team} collected ${item.kind} #${id}`);
+        // The freed slot is refilled after the usual interval, not instantly
+        const rule = ITEM_RULES[item.kind];
+        if (rule) nextSpawnAt[item.kind] = Math.max(nextSpawnAt[item.kind] ?? 0, Date.now() + rule.intervalMs);
     },
 
     /**
      * VR: a controller event from XRInputReporter
      * { player_id, hand, input, type: pressed|released|float|vector2, value, timestamp_ms }.
-     * Button presses/releases are logged and acknowledged (the headset vibrates),
-     * analog values are only relayed. Everything is relayed to the other clients.
+     * Relayed to the other clients (the table uses it, see board.gd).
      */
     xr_input(socket, data) {
         if (socket.role !== 'vr') return;
-        if (data.type === 'pressed' || data.type === 'released') {
-            console.log(`[VR ${socket.team}] ${data.hand} ${data.input} ${data.type}`);
-            send(socket, 'xr_input_ack', { hand: data.hand, input: data.input, type: data.type });
-        }
         sendTo((c) => c.role && c !== socket, 'xr_input', { ...data, from: socket.id, team: socket.team });
     },
 
@@ -290,6 +520,44 @@ const HANDLERS = {
         const sentAt = pendingPings.get(id);
         const delay = sentAt ? ` in ${Date.now() - sentAt} ms` : '';
         console.log(`[VR ${socket.team ?? '?'}] answered ping #${id}${delay}`);
+    },
+
+    /**
+     * VR: places an obstacle from its inventory at a board position { x, y } (0..1).
+     * The position is moved inside the middle field if needed. Refused (the obstacle
+     * stays in the inventory) if it would overlap another obstacle, the ball or a player.
+     */
+    obstacle_place_request(socket, { x, y }) {
+        if (socket.role !== 'vr') return;
+        const refuse = (reason) => send(socket, 'obstacle_place_refused', { reason });
+        const slots = inventories[socket.team];
+        const slot = slots.findLastIndex((content) => content !== null);
+        if (slot === -1) return refuse('empty_inventory');
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return refuse('bad_position');
+
+        const pos = clampObstaclePosition(x, y);
+        const problem = obstaclePlacementProblem(pos);
+        if (problem) return refuse(problem);
+
+        const { kind } = slots[slot];
+        slots[slot] = null;           // the last filled slot is used first
+        broadcastInventory(socket.team);
+        createObstacle(socket.team, kind, pos);
+    },
+
+    /** Table: the ball hit an obstacle (the table simulates the ball). */
+    obstacle_hit(socket, { id }) {
+        if (socket.role !== 'table') return;
+        const obstacle = placedObstacles.get(id);
+        if (!obstacle) return;
+        obstacle.hp -= 1;
+        if (obstacle.hp <= 0) return destroyObstacle(id, 'hits');
+        broadcast('obstacle_hit', { id, hp: obstacle.hp, max_hp: OBSTACLE_MAX_HITS });
+    },
+
+    /** VR: asks for the inventories again (the inventory display was just created). */
+    inventory_request(socket) {
+        for (const team of TEAMS) send(socket, 'inventory', inventoryMessage(team));
     },
 
     /** Anyone: back to the lobby (replay button, debug...). */
@@ -335,7 +603,12 @@ server.on('connection', (socket, request) => {
     });
 
     socket.on('close', () => {
+        if (socket.replaced) return;
         console.log(`Client #${socket.id} (${socket.role ?? 'unregistered'}) disconnected`);
+        if (socket.vrToken && vrSessions.has(socket.vrToken)) {
+            const session = vrSessions.get(socket.vrToken);
+            if (session.socket === socket) session.socket = null;
+        }
         forgetSender(socket);
         if (socket.role) broadcast('client_left', { id: socket.id, role: socket.role, team: socket.team });
     });
@@ -343,7 +616,27 @@ server.on('connection', (socket, request) => {
     socket.on('error', (err) => console.error(`Client #${socket.id} error:`, err.message));
 });
 
-console.log(`WebSocket server running on port ${PORT}`);
+// ---------------------------------------------------------------------------
+// Discovery (UDP): answers the games looking for the server
+// ---------------------------------------------------------------------------
+const discovery = dgram.createSocket({ type: 'udp4', reuseAddr: true });
+const discoveredBy = new Set();   // addresses already logged, to avoid one line per second
+discovery.on('message', (message, remote) => {
+    if (message.toString().trim() !== DISCOVERY_MESSAGE) return;
+    const reply = Buffer.from(JSON.stringify({ service: 'neopong', port: PORT }));
+    discovery.send(reply, remote.port, remote.address);
+    if (!discoveredBy.has(remote.address)) {
+        discoveredBy.add(remote.address);
+        console.log(`Found by a game at ${remote.address}`);
+    }
+});
+discovery.on('error', (err) => {
+    console.warn(`Discovery disabled (${err.message}): games must be given the address by hand`);
+    discovery.close();
+});
+discovery.bind(DISCOVERY_PORT, '0.0.0.0');
+
+console.log(`WebSocket server running on port ${PORT} (games find it automatically on UDP ${DISCOVERY_PORT})`);
 console.log(`  This computer:   ws://localhost:${PORT}`);
 for (const nets of Object.values(os.networkInterfaces())) {
     for (const net of nets ?? []) {
@@ -362,6 +655,14 @@ const COMMANDS = {
         console.log('  ping [message]  send server_ping to every VR headset (they vibrate and answer)');
         console.log('  ball <x> <y>    put the ball at a board position (0..1) on the headsets');
         console.log('  ball demo       a ball bouncing around the board for 15 s');
+        console.log('  box             spawn an item box now (max 2), to test in VR');
+        console.log('  items           list the items on the board');
+        console.log('  inventory       show both teams\' inventories');
+        console.log('  give <team>     put an obstacle in a team\'s inventory');
+        console.log('  empty           empty both inventories');
+        console.log('  place <team> <x> <y>  place an obstacle (0..1) without the inventory');
+        console.log('  hit <id>        as if the ball hit obstacle <id>');
+        console.log('  obstacles       list the placed obstacles');
         console.log('  clients         list connected clients');
         console.log('  reset           back to the lobby, scores at 0');
     },
@@ -386,6 +687,58 @@ const COMMANDS = {
         if (Number.isNaN(x) || Number.isNaN(y)) return console.log('Usage: ball <x> <y> (0..1) or ball demo');
         sendTo(toRole('vr'), 'ball_state', { x, y, vx: 0, vy: 0 });
         console.log(`Ball placed at (${x}, ${y})`);
+    },
+    /** box: spawns an item box now (any phase, ignores the timer), to test in VR. */
+    box() {
+        if (!spawnItem('obstacle_box')) console.log(`No box spawned: already ${ITEM_RULES.obstacle_box.max} on the board, or no free spot.`);
+    },
+    /** items: lists the items on the board. */
+    items() {
+        if (items.size === 0) return console.log('No item on the board.');
+        for (const item of items.values()) console.log(`  #${item.id} ${item.kind} at (${item.x}, ${item.y})`);
+    },
+    /** inventory: shows both teams' inventories. */
+    inventory() {
+        for (const team of TEAMS) {
+            console.log(`  ${team}: [${inventories[team].map((s) => (s ? s.kind : '-')).join(', ')}]`);
+        }
+    },
+    /** give <team>: puts an obstacle in a team's inventory, as if it picked up a box. */
+    give(team = '') {
+        if (!TEAMS.includes(team)) return console.log('Usage: give blue|red');
+        console.log(addToInventory(team, { kind: OBSTACLE_KINDS[0] }) ? `Obstacle given to ${team}` : `${team} inventory is full`);
+    },
+    /** empty: empties both inventories. */
+    empty() {
+        emptyInventories();
+        for (const team of TEAMS) broadcastInventory(team);
+        console.log('Inventories emptied');
+    },
+    /** place <team> <x> <y>: places an obstacle without using the inventory, to test. */
+    place(args = '') {
+        const [team, a, b] = args.split(' ');
+        const x = Number(a), y = Number(b);
+        if (!TEAMS.includes(team) || Number.isNaN(x) || Number.isNaN(y)) return console.log('Usage: place blue|red <x> <y> (0..1)');
+        const pos = clampObstaclePosition(x, y);
+        const problem = obstaclePlacementProblem(pos);
+        if (problem) return console.log(`Not placed: ${problem}`);
+        createObstacle(team, OBSTACLE_KINDS[0], pos);
+    },
+    /** hit <id>: as if the ball hit obstacle <id>. */
+    hit(args = '') {
+        const id = Number(args);
+        const obstacle = placedObstacles.get(id);
+        if (!obstacle) return console.log(`No obstacle #${args}`);
+        obstacle.hp -= 1;
+        if (obstacle.hp <= 0) destroyObstacle(id, 'hits');
+        else broadcast('obstacle_hit', { id, hp: obstacle.hp, max_hp: OBSTACLE_MAX_HITS });
+    },
+    /** obstacles: lists the placed obstacles. */
+    obstacles() {
+        if (placedObstacles.size === 0) return console.log('No obstacle on the board.');
+        for (const o of placedObstacles.values()) {
+            console.log(`  #${o.id} ${o.team} at (${o.x}, ${o.y}) hp ${o.hp}/${OBSTACLE_MAX_HITS}, ${Math.ceil((o.expiresAt - Date.now()) / 1000)} s left`);
+        }
     },
     clients() {
         if (server.clients.size === 0) return console.log('No client connected.');

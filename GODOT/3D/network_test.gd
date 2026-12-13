@@ -1,25 +1,21 @@
 extends Node
 ## Headset <-> server connection test.
 ##
-## - Press any controller button: the event goes to the server (xr_input),
-##   the server answers (xr_input_ack) and the controller vibrates briefly.
+## - The panel shows the connection status and the server's address.
 ## - Type "ping" in the server console: the server sends server_ping, both
 ##   controllers vibrate and the headset answers server_ping_ack.
 ## A text panel in front of the camera shows what is happening.
 
-## Server address. Leave empty to use Network.DEFAULT_URL (ws://localhost:8081),
-## which only works when the game runs on the PC (Quest Link / Air Link).
-## For a build running on the headset, put the PC's LAN IP printed by the server,
+## Server address. Leave empty (recommended): the server is found automatically
+## on the local network (see network.gd). Only set it to force a specific server,
 ## e.g. "ws://192.168.1.20:8081".
 @export var server_url: String = ""
-@export_enum("blue", "red") var team: String = "blue"
 
 @export var camera: XRCamera3D
 @export var left_controller: XRController3D
 @export var right_controller: XRController3D
 
 var _label: Label3D
-var _last_sent := "-"
 var _last_received := "-"
 
 
@@ -30,9 +26,12 @@ func _ready() -> void:
 	Network.disconnected_from_server.connect(_refresh)
 	NetworkBridge.server_message_received.connect(_on_server_message)
 
-	if server_url != "":
-		Network.connect_to_server(server_url)
-	Network.register("vr", team)
+	if not Network.registered:
+		if server_url != "":
+			Network.connect_to_server(server_url)
+		Network.register("vr")
+	else:
+		_last_received = "registered as %s %s (id %d)" % [Network.role, Network.team, Network.client_id]
 	_refresh()
 
 
@@ -58,9 +57,6 @@ func _on_server_message(message: Dictionary) -> void:
 	var data: Dictionary = message.get("data", {})
 
 	match type:
-		"xr_input_ack":
-			_last_received = "ack: %s %s %s" % [data.get("hand"), data.get("input"), data.get("type")]
-			_vibrate(data.get("hand", ""), 0.4, 0.08)
 		"server_ping":
 			_last_received = "server_ping: \"%s\"" % data.get("message", "")
 			_vibrate("left", 1.0, 0.3)
@@ -73,13 +69,6 @@ func _on_server_message(message: Dictionary) -> void:
 		_:
 			return  # other messages are not part of this test
 	_refresh()
-
-
-## Called by XRInputReporter.input_event (connected in the scene).
-func _on_xr_input(hand: String, input_name: String, type: String, _value: Variant) -> void:
-	if type == "pressed":
-		_last_sent = "%s %s pressed" % [hand, input_name]
-		_refresh()
 
 
 func _vibrate(hand: String, amplitude: float, duration: float) -> void:
@@ -97,5 +86,5 @@ func _refresh() -> void:
 		return
 	var status := "CONNECTED" if Network.is_connected_to_server() else "connecting..."
 	_label.modulate = Color.GREEN if Network.registered else Color.ORANGE
-	_label.text = "Server: %s\n%s\nSent: %s\nReceived: %s" % [
-		Network.server_url, status, _last_sent, _last_received]
+	_label.text = "Server: %s\n%s\nReceived: %s" % [
+		Network.server_url, status, _last_received]

@@ -1,0 +1,13 @@
+[gd_scene format=3 uid="uid://baskt5wcea3nd"]
+
+[ext_resource type="Script" uid="uid://cxhtgqcu5oqsp" path="res://3D/ui/timer/timer_ui.gd" id="1_script"]
+[ext_resource type="SpriteFrames" path="res://3D/ui/timer/clock_sprite_frames.tres" id="2_frames"]
+
+[node name="TimerUi" type="Node3D" unique_id=930577768]
+script = ExtResource("1_script")
+
+[node name="Clock" type="AnimatedSprite3D" parent="." unique_id=930577769]
+pixel_size = 0.002
+texture_filter = 0
+sprite_frames = ExtResource("2_frames")
+animation = &"tick0"

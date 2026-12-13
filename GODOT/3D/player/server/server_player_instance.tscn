@@ -1,0 +1,15 @@
+[gd_scene format=3 uid="uid://dxx3iiyvj8ai"]
+
+[ext_resource type="PackedScene" uid="uid://bcvh3t44eygyn" path="res://3D/player/puppet_player.tscn" id="1_f04tm"]
+[ext_resource type="Script" uid="uid://dpx4a61jcmane" path="res://3D/player/inputs/ServerPlayerInput.gd" id="2_57fxu"]
+[ext_resource type="Script" uid="uid://bf5cxsl4gwlpo" path="res://3D/player/server/server_player_instance.gd" id="3_srv_inst"]
+
+[node name="ServerPlayerInstance" type="Node3D" unique_id=1870376672]
+script = ExtResource("3_srv_inst")
+
+[node name="PuppetPlayer" parent="." unique_id=2112230451 node_paths=PackedStringArray("player_input") instance=ExtResource("1_f04tm")]
+player_input = NodePath("../ServerPlayerInput")
+
+[node name="ServerPlayerInput" type="Node" parent="." unique_id=1673752369]
+script = ExtResource("2_57fxu")
+metadata/_custom_type_script = "uid://dpx4a61jcmane"

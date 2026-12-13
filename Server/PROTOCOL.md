@@ -11,12 +11,13 @@ In Godot: `Network.send_message(type, data)` and the `Network.message_received(t
 | Owner  | Data | Why |
 |--------|------|-----|
 | Table  | Ball (physics), rebondisseurs (fingers), goal detection | The ball bounces on the players' fingers: simulating it anywhere else adds network latency between the finger and the bounce. The table just reports the result. |
-| VR     | Players (pose, animation), obstacles, item collection | Each headset knows best what its own player does. |
+| VR     | Players (pose, animation), item collection | Each headset knows best what its own player does. |
+| Server | Placed obstacles (hits, 15 s lifetime) | Requested by a headset, hit by the table's ball: the server checks the inventory and counts the hits. |
 | Table (for now) | Power gauge, power activation | Temporary: the document gives the powers to VR, but the table keeps them until the VR side is ready. The table sends them to the headsets so they can show them. |
 | Server | Phase, timer, scores, board items (spawn + who collected it first) | Shared state that two clients could disagree on: the server is the referee. |
 
 The server also **stores the last value** of what it relays (ball, bouncers, players,
-animations, gauges, obstacles) and sends it to a client that (re)connects mid-game.
+animations, gauges) and sends it to a client that (re)connects mid-game.
 It forgets a player when its headset disconnects, and everything on `reset_game`.
 
 The **ball is simulated by the table**, not the server. The table sends
@@ -30,6 +31,15 @@ Everything on the board uses **normalized coordinates**: `x` and `y` from 0 to 1
 resolution. Each VR scene maps that to its 3D board (e.g. `x -> X`, `y -> Z`).
 Velocities use the same unit per second. Rotations (`rot`) are in radians, around the
 vertical axis (0 = facing the top of the board).
+
+## Finding the server (no IP to type)
+
+The games find the server by themselves on the local network: while `server_url` is empty
+(the default), `network.gd` broadcasts `NEOPONG_DISCOVER` on **UDP port 8082** about once
+a second, and `server.js` answers `{ "service": "neopong", "port": 8081 }`. The game then
+connects to the address the answer came from. If that server stops answering (3 failed
+connections), the game searches again. To force a server anyway: `--server=ws://IP:8081`
+on the command line, or `server_url` on a `NetworkTest` node.
 
 ## Connection
 
@@ -49,9 +59,9 @@ vertical axis (0 = facing the top of the board).
 | `players_ready` | `{ team, ready }` | Both teams ready in lobby -> countdown. Once the countdown has started the match is committed (letting go does not cancel it, like on the table before). |
 | `goal` | `{ team }` (team that gets the point) | Server adds the point, broadcasts `goal { team, scores }` + `game_state`. |
 | `ball_state` | `{ x, y, vx, vy }` | Relayed to VR. ~20 Hz while the ball moves. |
-| `bouncer_state` | `{ team, active, p1: [x, y], p2: [x, y] }` | Relayed to VR. ~20 Hz while active, once when it becomes inactive. |
+| `bouncer_state` | `{ team, active, broken, p1: [x, y], p2: [x, y] }` | Relayed to VR. ~20 Hz while active or broken, once when it disappears. `broken: true` = the line just broke (red on the table for 0.4 s): `p1`/`p2` keep the position of the break. The VR box is stretched between `p1` and `p2`. |
 | `power_gauge` | `{ team, value }` (0..1) | Relayed to VR, ~4 Hz when it changes. |
-| `power_activate` | `{ team, power: "slingshot" \| "vacuum" }` | Relayed to VR when a power button is pressed. |
+| `power_activate` | `{ team, power: "slingshot" \| "boost" }` | Relayed to VR when a power is activated (X on headset = slingshot, boost button on 2D table = boost). |
 
 ### VR -> others
 
@@ -59,11 +69,9 @@ vertical axis (0 = facing the top of the board).
 |------|------|---------|
 | `player_state` | `{ x, y, height, rot, left_hand?, right_hand? }` | table + other VR, ~20 Hz |
 | `player_anim` | `{ state: "normal" \| "walk" \| "run" \| "punch" \| "ragdoll" }` | other VR, on change |
-| `obstacle_placed` | `{ id, x, y, rot }` | table + other VR |
-| `obstacle_moved` | `{ id, x, y, rot }` | table + other VR |
-| `obstacle_destroyed` | `{ id }` | table + other VR |
+| `obstacle_place_request` | `{ x, y }` | server, see "Obstacles" below |
 | `item_collected` | `{ id }` | server (first one wins) -> `item_removed` to everyone |
-| `xr_input` | `{ player_id, hand, input, type, value, timestamp_ms }` (sent by `XRInputReporter` via `NetworkBridge`) | server answers `xr_input_ack` for presses/releases, relayed to table + other VR |
+| `xr_input` | `{ player_id, hand, input, type, value, timestamp_ms }` (sent by `XRInputReporter` via `NetworkBridge`) | relayed to table + other VR. **The table uses it:** left-hand buttons activate a power of the sender's team: X (`ax_button`) = slingshot (gauge at least half full), Y (`by_button`) = vacuum (gauge full). |
 | `server_ping_ack` | `{ id }` | server (answer to `server_ping`, logs the round-trip time) |
 
 ### Server -> clients
@@ -72,10 +80,9 @@ vertical axis (0 = facing the top of the board).
 |------|------|---------|
 | `game_state` | `{ phase, time_left, duration, scores: {blue, red}, ready: {blue, red} }` | everyone, on change + every second |
 | `goal` | `{ team, scores }` | everyone |
-| `item_spawned` | `{ id, kind: "exp_orb" \| "obstacle_box", x, y }` | VR |
+| `item_spawned` | `{ id, kind: "obstacle_box", x, y }` (exp orbs later) | VR |
 | `item_removed` | `{ id, kind?, team? }` (`team` = who collected it, absent if cleared) | everyone |
 | `error` | `{ message }` | the sender of an invalid message |
-| `xr_input_ack` | `{ hand, input, type }` | the headset that pressed the button |
 | `server_ping` | `{ id, message }` | VR, when `ping` is typed in the server console |
 
 `phase` is `lobby` -> `countdown` (4 s) -> `playing` (180 s) -> `finished`.
@@ -87,7 +94,7 @@ In a normal game (Play button) the table follows the server: the countdown start
 `countdown`, the ball is launched on `playing`, the clock follows `time_left`, the end
 screen shows on `finished`, and goals are only displayed once the server confirms them.
 A "Waiting for the server" message is shown while it is unreachable. The demo mode
-stays fully local and works without a server. VR players and obstacles are drawn on the
+stays fully local and works without a server. VR players are drawn on the
 table as placeholders (colored circles and grey squares).
 
 ## Why WebSockets (and not REST or SSE)
@@ -107,10 +114,43 @@ table as placeholders (colored circles and grey squares).
 
 1. `npm start`, then launch `res://3D/test-VR.tscn`. A panel in front of the eyes shows the
    connection (orange = connecting, green = registered).
-2. **Headset -> server**: press a controller button. The server prints
-   `[VR blue] right ax_button pressed` and the controller vibrates briefly when the answer comes back.
-3. **Server -> headset**: type `ping` (or `ping some text`) in the server terminal. Both
+2. **Server -> headset**: type `ping` (or `ping some text`) in the server terminal. Both
    controllers vibrate, the panel shows the text, and the server prints `answered ping #1 in X ms`.
+
+### Item boxes (issue #7, task 4.1)
+
+While a match is playing, the server spawns the item boxes (`ITEM_RULES` in `server.js`):
+at most 2 at a time, one every 8 s, only in the middle field between the two camp walls,
+at least 15 m from each other and 6 m from a VR player. A collected box comes back 8 s later.
+The headsets show them with `3D/items/board_items.gd` (Mario Kart Wii style boxes,
+`item_box.gd`). Without a match, type `box` in the server console to spawn one, `items` to
+list them.
+
+### Picking up boxes and inventory (issue #7, task 4.2)
+
+A VR player picks up a box by walking into it: the headset sends `item_collected { id }`.
+The server puts an obstacle in the first free slot of that team's inventory (2 slots, one
+obstacle each), removes the box (`item_removed` to everyone) and sends
+`inventory { team, slots: [ { kind } | null, ... ] }` to everyone. If the inventory is
+full, the box stays and only that headset gets `item_collect_refused { id, reason }`.
+Inventories are emptied when a match starts, and sent again when a headset (re)connects
+or asks with `inventory_request`. Console: `inventory`, `give blue|red`, `empty`.
+
+### Obstacles (issue #7, task 4.3)
+
+A VR player holds the right grip button to aim (a ghost shows the spot, 8 m ahead) and releases
+it to send `obstacle_place_request { x, y }`. The server takes the obstacle from the last
+filled inventory slot, moves the position inside the middle field if needed, and sends
+`obstacle_placed { id, team, kind, x, y, size_m, hp, max_hp, lifetime_ms, remaining_ms }`
+to everyone. It refuses with `obstacle_place_refused { reason }` (to that headset only, the
+obstacle stays in the inventory): `empty_inventory`, `too_close_to_obstacle`,
+`ball_in_the_way`, `player_in_the_way`.
+
+The obstacles are 6 m squares (60 px on the table), axis-aligned. The table's ball bounces
+on them; each time it touches one the table sends `obstacle_hit { id }`. The server
+answers `obstacle_hit { id, hp, max_hp }` to everyone, or `obstacle_destroyed { id, reason }`
+after 2 hits (`hits`), after 15 s (`expired`), or when the match ends (`cleared`).
+Rules in `server.js` (`OBSTACLE_*`). Console: `place blue 0.5 0.3`, `hit <id>`, `obstacles`.
 
 ### Ball in VR
 

@@ -1,0 +1,91 @@
+[gd_scene format=3 uid="uid://bwhwu0on6g28x"]
+
+[ext_resource type="PackedScene" uid="uid://bcvh3t44eygyn" path="res://3D/player/puppet_player.tscn" id="1_tsnp0"]
+[ext_resource type="Script" uid="uid://bdc3w56lxkv3o" path="res://3D/player/inputs/VRPlayerInput.gd" id="2_5altm"]
+[ext_resource type="Script" uid="uid://dgjrnybfbslw3" path="res://3D/player/VR/vr_player_origin.gd" id="2_exgap"]
+[ext_resource type="Script" uid="uid://bof4t6ny4ydxs" path="res://3D/xr_input_reporter.gd" id="3_exgap"]
+[ext_resource type="Script" uid="uid://n34g738ns2qp" path="res://3D/network_test.gd" id="4_vmvsa"]
+[ext_resource type="PackedScene" uid="uid://cc6ngdqie8o8c" path="res://addons/godot-xr-tools/effects/vignette.tscn" id="5_n7au8"]
+[ext_resource type="Script" uid="uid://cyjua6qkc7602" path="res://3D/player/VR/vr_player_sync.gd" id="5_sync"]
+[ext_resource type="PackedScene" uid="uid://bycpgbnggyr3r" path="res://3D/ui/score/score_ui.tscn" id="6_hixxe"]
+[ext_resource type="Script" uid="uid://dp87exre2erps" path="res://3D/player/VR/vr_player_instance.gd" id="6_vr_inst"]
+[ext_resource type="PackedScene" uid="uid://ddg5ubqyhi2qb" path="res://3D/ui/action_lines/action_lines.tscn" id="7_a2lyo"]
+[ext_resource type="PackedScene" uid="uid://b42jpctrk0ggn" path="res://3D/ui/countdown/countdown_ui.tscn" id="7_countdown"]
+[ext_resource type="PackedScene" uid="uid://bj3r5qfnmhfsm" path="res://3D/ui/final_result/final_result_ui.tscn" id="7_final_result"]
+[ext_resource type="PackedScene" uid="uid://cjk7pye60l3e1" path="res://3D/inventory/inventory_hud.tscn" id="7_inventory"]
+[ext_resource type="Script" uid="uid://d3xnh6rhsw32p" path="res://3D/obstacles/obstacle_placer.gd" id="8_placer"]
+[ext_resource type="PackedScene" uid="uid://baskt5wcea3nd" path="res://3D/ui/timer/timer_ui.tscn" id="9_55yds"]
+[ext_resource type="PackedScene" path="res://3D/obstacles/obstacle_preview.tscn" id="9_preview"]
+
+[node name="VrPlayerInstance" type="Node3D" unique_id=487555649]
+script = ExtResource("6_vr_inst")
+
+[node name="PuppetPlayer" parent="." unique_id=2112230451 node_paths=PackedStringArray("player_input") groups=["local_vr_player"] instance=ExtResource("1_tsnp0")]
+player_input = NodePath("../VRPlayerInput")
+
+[node name="XROrigin3D" type="XROrigin3D" parent="PuppetPlayer" unique_id=797896688]
+transform = Transform3D(1, 0, 0, 0, 1.0000001, 0, 0, 0, 1.0000002, 0, 0, 0)
+script = ExtResource("2_exgap")
+
+[node name="XRCamera3D" type="XRCamera3D" parent="PuppetPlayer/XROrigin3D" unique_id=753570844]
+transform = Transform3D(-1, 0, -8.74228e-08, 0, 0.9999999, 0, 8.742278e-08, 0, -0.99999976, 0, 1.6615705, 0.050146926)
+current = true
+
+[node name="InventoryHud" parent="PuppetPlayer/XROrigin3D/XRCamera3D" unique_id=1288130594 instance=ExtResource("7_inventory")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.45, -0.85)
+
+[node name="Vignette" parent="PuppetPlayer/XROrigin3D/XRCamera3D" unique_id=1343276685 instance=ExtResource("5_n7au8")]
+fade = 0.1
+auto_fade_delay = 0.2
+auto_velocity_limit = 30.0
+
+[node name="ScoreUi" parent="PuppetPlayer/XROrigin3D/XRCamera3D" unique_id=1796904591 instance=ExtResource("6_hixxe")]
+transform = Transform3D(1, -1.6394402e-08, 1.5509869e-09, 1.63944e-08, 0.98225886, -0.1875301, 1.5509656e-09, 0.1875301, 0.98225886, 7.741226e-08, 0.2454629, -0.8854922)
+
+[node name="ActionLines" parent="PuppetPlayer/XROrigin3D/XRCamera3D" unique_id=651716065 instance=ExtResource("7_a2lyo")]
+
+[node name="CountdownUi" parent="PuppetPlayer/XROrigin3D/XRCamera3D" unique_id=1354588422 instance=ExtResource("7_countdown")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.051221e-09, 0, -0.89646614)
+
+[node name="TimerUi" parent="PuppetPlayer/XROrigin3D/XRCamera3D" unique_id=930577768 instance=ExtResource("9_55yds")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.34, -0.885)
+
+[node name="FinalResultUi" parent="PuppetPlayer/XROrigin3D/XRCamera3D" unique_id=305630627 instance=ExtResource("7_final_result")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
+
+[node name="LeftHandController" type="XRController3D" parent="PuppetPlayer/XROrigin3D" unique_id=71718780]
+tracker = &"left_hand"
+
+[node name="RightHandController" type="XRController3D" parent="PuppetPlayer/XROrigin3D" unique_id=1070920050]
+tracker = &"right_hand"
+
+[node name="VRPlayerInput" type="Node" parent="." unique_id=44260582 node_paths=PackedStringArray("xr_camera", "left_controller", "right_controller")]
+script = ExtResource("2_5altm")
+xr_camera = NodePath("../PuppetPlayer/XROrigin3D/XRCamera3D")
+left_controller = NodePath("../PuppetPlayer/XROrigin3D/LeftHandController")
+right_controller = NodePath("../PuppetPlayer/XROrigin3D/RightHandController")
+metadata/_custom_type_script = "uid://bdc3w56lxkv3o"
+
+[node name="XRInputReporter" type="Node" parent="." unique_id=2002983628 node_paths=PackedStringArray("left_controller", "right_controller")]
+script = ExtResource("3_exgap")
+left_controller = NodePath("../PuppetPlayer/XROrigin3D/LeftHandController")
+right_controller = NodePath("../PuppetPlayer/XROrigin3D/RightHandController")
+
+[node name="NetworkTest" type="Node" parent="." unique_id=1485315541 node_paths=PackedStringArray("camera", "left_controller", "right_controller")]
+script = ExtResource("4_vmvsa")
+camera = NodePath("../PuppetPlayer/XROrigin3D/XRCamera3D")
+left_controller = NodePath("../PuppetPlayer/XROrigin3D/LeftHandController")
+right_controller = NodePath("../PuppetPlayer/XROrigin3D/RightHandController")
+
+[node name="VRPlayerSync" type="Node" parent="." unique_id=1983412070 node_paths=PackedStringArray("puppet_player", "player_input")]
+script = ExtResource("5_sync")
+puppet_player = NodePath("../PuppetPlayer")
+player_input = NodePath("../VRPlayerInput")
+
+[node name="ObstaclePlacer" type="Node3D" parent="." unique_id=1597381245 node_paths=PackedStringArray("controller", "camera", "player_sync")]
+script = ExtResource("8_placer")
+controller = NodePath("../PuppetPlayer/XROrigin3D/RightHandController")
+camera = NodePath("../PuppetPlayer/XROrigin3D/XRCamera3D")
+player_sync = NodePath("../VRPlayerSync")
+
+[node name="ObstaclePreview" parent="ObstaclePlacer" unique_id=1239958706 instance=ExtResource("9_preview")]

@@ -4,7 +4,8 @@ class_name TableSync
 ## Created by board.gd when the game runs online (not in demo mode).
 ##
 ## Sends:    ball_state, bouncer_state, power_gauge, power_activate
-## Receives: player_state, obstacle_*, item_removed (drawn as a simple overlay)
+## Receives: player_state, item_removed (VR players drawn as a simple overlay;
+## the obstacles have their own scene, see 2D/Game/obstacle/)
 ##
 ## Positions are exchanged in normalized board coordinates: (0,0) = top-left
 ## of the board, (1,1) = bottom-right, whatever the screen resolution.
@@ -27,10 +28,11 @@ var _gauge_timer := 0.0
 var _ball_was_moving := false
 var _bouncer_was_active := {"blue": false, "red": false}
 var _last_gauge := {"blue": -1.0, "red": -1.0}
+var _next_projectile_id := 1
+var _active_projectiles := {}  # id (int) -> true
 
 # What the headsets sent, drawn on top of the board
 var _vr_players := {}   # team -> { position: Vector2, rot: float }
-var _obstacles := {}    # id -> { position: Vector2, rot: float }
 
 
 func _ready() -> void:
@@ -39,10 +41,12 @@ func _ready() -> void:
 
 
 ## Connects a power button so its activation is sent to the server.
+## Buttons with a `power_activated` signal (slingshot) report successful activations only,
+## whether they come from the table or from a headset. The others use `pressed`.
 func watch_power_button(button: BaseButton, team: String, power: String) -> void:
-	button.pressed.connect(func():
+	var signal_name := "power_activated" if button.has_signal("power_activated") else "pressed"
+	button.connect(signal_name, func():
 		_send("power_activate", {"team": team, "power": power}))
-
 
 func _physics_process(delta: float) -> void:
 	if not Network.is_connected_to_server():
@@ -52,6 +56,7 @@ func _physics_process(delta: float) -> void:
 	if _send_timer <= 0.0:
 		_send_timer = 1.0 / SEND_RATE
 		_send_ball()
+		_send_projectiles()
 		for team in bouncers:
 			_send_bouncer(team)
 
@@ -71,20 +76,59 @@ func _send_ball() -> void:
 		return
 	_ball_was_moving = moving
 	var pos := to_board(ball.global_position)
-	var vel := ball.velocity / board_rect.size if moving else Vector2.ZERO
+	var vel : Vector2 = ball.velocity / board_rect.size if moving else Vector2.ZERO
 	_send("ball_state", {"x": pos.x, "y": pos.y, "vx": vel.x, "vy": vel.y})
+
+
+## Syncs active slingshot projectiles and notifies VR when any are destroyed.
+func _send_projectiles() -> void:
+	if board_rect.size == Vector2.ZERO:
+		return
+	var seen := {}
+	for node in get_tree().get_nodes_in_group("projectile"):
+		var proj := node as SlingshotProjectile
+		if proj == null or proj.is_queued_for_deletion():
+			continue
+		if proj.projectile_id == -1:
+			proj.projectile_id = _next_projectile_id
+			_next_projectile_id += 1
+		seen[proj.projectile_id] = true
+		_active_projectiles[proj.projectile_id] = true
+
+		var pos := to_board(proj.global_position)
+		var vel := proj.velocity / board_rect.size
+		_send("projectile_state", {
+			"id": proj.projectile_id,
+			"x": pos.x,
+			"y": pos.y,
+			"vx": vel.x,
+			"vy": vel.y,
+		})
+
+	# Notify VR for any projectile that left the scene since the last tick
+	for id in _active_projectiles.keys():
+		if not seen.has(id):
+			_active_projectiles.erase(id)
+			_send("projectile_removed", {"id": id})
 
 
 func _send_bouncer(team: String) -> void:
 	var zone: RebondisseurZone = bouncers[team]
 	var active := zone._line_active()
-	if not active and not _bouncer_was_active[team]:
+	# The line just broke: the table shows it in red for a short time, the headsets do the same
+	var broken := zone.line_broken and zone._broken_timer > 0.0
+	var shown := active or broken
+	if not shown and not _bouncer_was_active[team]:
 		return
-	_bouncer_was_active[team] = active
-	var data := {"team": team, "active": active}
-	if active:
-		var p1 := to_board(zone.get_position_from_touch_number(1))
-		var p2 := to_board(zone.get_position_from_touch_number(2))
+	_bouncer_was_active[team] = shown
+
+	var data := {"team": team, "active": active, "broken": broken}
+	if shown:
+		# A broken line keeps the position it had when it broke
+		var finger_a: Vector2 = zone.get_position_from_touch_number(1) if active else zone._broken_p1
+		var finger_b: Vector2 = zone.get_position_from_touch_number(2) if active else zone._broken_p2
+		var p1 := to_board(finger_a)
+		var p2 := to_board(finger_b)
 		data["p1"] = [p1.x, p1.y]
 		data["p2"] = [p2.x, p2.y]
 	_send("bouncer_state", data)
@@ -126,14 +170,6 @@ func _on_network_message(type: String, data: Dictionary) -> void:
 		"client_left":
 			if data.get("role") == "vr":
 				_vr_players.erase(data.get("team", ""))
-		"obstacle_placed", "obstacle_moved":
-			var previous: Dictionary = _obstacles.get(data.get("id"), {})
-			_obstacles[data.get("id")] = {
-				"position": from_board(data.get("x", 0.0), data.get("y", 0.0)) if data.has("x") else previous.get("position", Vector2.ZERO),
-				"rot": float(data.get("rot", previous.get("rot", 0.0))),
-			}
-		"obstacle_destroyed":
-			_obstacles.erase(data.get("id"))
 		"item_removed":
 			if data.has("team"):
 				print("[Table] %s player collected a %s" % [data.team, data.get("kind", "item")])
@@ -142,13 +178,9 @@ func _on_network_message(type: String, data: Dictionary) -> void:
 	queue_redraw()
 
 
-## Placeholder visuals until real sprites exist: obstacles as grey squares,
+## Placeholder visuals until real sprites exist:
 ## VR players as team-colored circles with a line showing where they look.
 func _draw() -> void:
-	for obstacle in _obstacles.values():
-		draw_set_transform(obstacle.position, obstacle.rot)
-		draw_rect(Rect2(-15, -15, 30, 30), Color(0.6, 0.6, 0.6, 0.9))
-	draw_set_transform(Vector2.ZERO)
 	for team in _vr_players:
 		var player: Dictionary = _vr_players[team]
 		var color: Color = TEAM_COLORS.get(team, Color.WHITE)

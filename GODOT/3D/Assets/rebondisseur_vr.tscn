@@ -1,0 +1,19 @@
+[gd_scene format=3 uid="uid://d27ebraycfd13"]
+
+[ext_resource type="Script" uid="uid://dnasmumvjcmi2" path="res://3D/Assets/rebondisseur_vr.gd" id="1_h2ypt"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_n2kmi"]
+transparency = 1
+albedo_color = Color(0.2114487, 0.36034712, 0.19750497, 0.78431374)
+
+[sub_resource type="BoxMesh" id="BoxMesh_wxr5f"]
+size = Vector3(4, 4, 0.5)
+
+[node name="RebondisseurVr" type="Node3D" unique_id=1105650794]
+script = ExtResource("1_h2ypt")
+active_color = Color(0.21176471, 0.36078432, 0.19607843, 0.6509804)
+broken_color = Color(0.8, 0.14901961, 0.14901961, 0.6509804)
+
+[node name="Box" type="MeshInstance3D" parent="." unique_id=112465046]
+material_override = SubResource("StandardMaterial3D_n2kmi")
+mesh = SubResource("BoxMesh_wxr5f")

@@ -1,72 +1,142 @@
 [gd_scene format=3 uid="uid://bekteucf7vcx1"]
 
-[ext_resource type="Script" uid="uid://e81yg3x7vqgd" path="res://3D/test_vr.gd" id="1_76d64"]
 [ext_resource type="PackedScene" uid="uid://ba7s78y4c378o" path="res://3D/Assets/wall_flat.glb" id="2_b63tf"]
 [ext_resource type="Texture2D" uid="uid://djpdjlgfrloo3" path="res://3D/Assets/Materials/board_not_debug.png" id="2_lbaqn"]
-[ext_resource type="Script" uid="uid://bof4t6ny4ydxs" path="res://3D/xr_input_reporter.gd" id="3_0wed4"]
-[ext_resource type="PackedScene" uid="uid://2lhbhs2203e7" path="res://3D/Assets/wall_corner.glb" id="3_w71tp"]
-[ext_resource type="Script" uid="uid://n34g738ns2qp" path="res://3D/network_test.gd" id="4_nettest"]
 [ext_resource type="Script" uid="uid://wcv8h7eqlf7j" path="res://3D/board_mapping.gd" id="5_mapping"]
-[ext_resource type="Script" uid="uid://dkky2e7n6goq5" path="res://3D/remote_ball.gd" id="6_ball"]
+[ext_resource type="PackedScene" uid="uid://cts4hwqk6nngi" path="res://3D/game/ball/remote_ball.tscn" id="5_w71tp"]
+[ext_resource type="Script" uid="uid://c63xedkdjtehd" path="res://3D/test_vr_arena.gd" id="7_arena"]
+[ext_resource type="PackedScene" uid="uid://d27ebraycfd13" path="res://3D/Assets/rebondisseur_vr.tscn" id="8_eghe6"]
+[ext_resource type="Script" uid="uid://clkeass3xu4ag" path="res://3D/items/board_items.gd" id="8_items"]
+[ext_resource type="Script" uid="uid://bqrysx2tb7rp5" path="res://3D/obstacles/board_obstacles.gd" id="9_obstacles"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_1xdq2"]
+size = Vector3(2.238, 10, 2)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6ivru"]
 albedo_texture = ExtResource("2_lbaqn")
 
+[sub_resource type="Environment" id="Environment_vr_test"]
+background_mode = 1
+background_color = Color(0.08, 0.1, 0.14, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.75, 0.8, 0.9, 1)
+ambient_light_energy = 0.6
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5wdvn"]
+transparency = 1
+albedo_color = Color(0.21176471, 0.32941177, 0.43529412, 0.78431374)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wxr5f"]
+transparency = 1
+albedo_color = Color(0.40784314, 0.23137255, 0.23921569, 0.78431374)
+
 [node name="TestVr" type="Node3D" unique_id=917648901]
-script = ExtResource("1_76d64")
+script = ExtResource("7_arena")
 
 [node name="wall_flat4" parent="." unique_id=1400463355 instance=ExtResource("2_b63tf")]
 transform = Transform3D(-1, 0, 7.86805e-06, 0, 1, 0, -8.742278e-08, 0, -90, 36, 2, -63)
 
+[node name="StaticBody3D" type="StaticBody3D" parent="wall_flat4" unique_id=1189185645]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="wall_flat4/StaticBody3D" unique_id=1815078940]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.083423615, -0.17308724, 0)
+shape = SubResource("BoxShape3D_1xdq2")
+debug_color = Color(0, 0.6336442, 0.43453133, 0.6039216)
+
 [node name="wall_flat3" parent="." unique_id=1690026165 instance=ExtResource("2_b63tf")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 90, -36, 2, -63)
+
+[node name="StaticBody3D" type="StaticBody3D" parent="wall_flat3" unique_id=1266543595]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="wall_flat3/StaticBody3D" unique_id=67905713]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.083423615, -0.17308724, 0)
+shape = SubResource("BoxShape3D_1xdq2")
+debug_color = Color(0, 0.6336442, 0.43453133, 0.6039216)
 
 [node name="wall_flat2" parent="." unique_id=1269560556 instance=ExtResource("2_b63tf")]
 transform = Transform3D(-4.371139e-08, 0, -45, 0, 1, 0, 1, 0, -1.9670124e-06, 0, 2, -128.21)
 
+[node name="StaticBody3D" type="StaticBody3D" parent="wall_flat2" unique_id=842459583]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="wall_flat2/StaticBody3D" unique_id=1107588482]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.083423615, -0.17308724, 0)
+shape = SubResource("BoxShape3D_1xdq2")
+debug_color = Color(0, 0.6336442, 0.43453133, 0.6039216)
+
 [node name="wall_flat" parent="." unique_id=1330570643 instance=ExtResource("2_b63tf")]
 transform = Transform3D(-4.371139e-08, 0, 45, 0, 1, 0, -1, 0, -1.9670124e-06, 0, 2, 0.1844635)
 
-[node name="XROrigin3D" type="XROrigin3D" parent="." unique_id=1767127143]
+[node name="StaticBody3D" type="StaticBody3D" parent="wall_flat" unique_id=1684691292]
 
-[node name="XRCamera3D" type="XRCamera3D" parent="XROrigin3D" unique_id=892917414]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -5)
-
-[node name="LeftHandController" type="XRController3D" parent="XROrigin3D" unique_id=1340400147]
-tracker = &"left_hand"
-
-[node name="RightHandController" type="XRController3D" parent="XROrigin3D" unique_id=718811624]
-tracker = &"right_hand"
+[node name="CollisionShape3D" type="CollisionShape3D" parent="wall_flat/StaticBody3D" unique_id=1770137305]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.083423615, -0.17308724, 0)
+shape = SubResource("BoxShape3D_1xdq2")
+debug_color = Color(0, 0.6336442, 0.43453133, 0.6039216)
 
 [node name="CSGBox3D" type="CSGBox3D" parent="." unique_id=1916954608]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -64)
+use_collision = true
 size = Vector3(72, 0, 128)
 material = SubResource("StandardMaterial3D_6ivru")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1379907709]
 transform = Transform3D(1, 0, 0, 0, 0.7518708, 0.65931046, 0, -0.65931046, 0.7518708, 0, 20, -64)
 
-[node name="XRInputReporter" type="Node" parent="." unique_id=601169666 node_paths=PackedStringArray("left_controller", "right_controller")]
-script = ExtResource("3_0wed4")
-left_controller = NodePath("../XROrigin3D/LeftHandController")
-right_controller = NodePath("../XROrigin3D/RightHandController")
-debug_print = true
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=2049182731]
+environment = SubResource("Environment_vr_test")
 
-[node name="NetworkTest" type="Node" parent="." unique_id=1482739561 node_paths=PackedStringArray("camera", "left_controller", "right_controller")]
-script = ExtResource("4_nettest")
-server_url = "ws://10.94.21.217:8081"
-camera = NodePath("../XROrigin3D/XRCamera3D")
-left_controller = NodePath("../XROrigin3D/LeftHandController")
-right_controller = NodePath("../XROrigin3D/RightHandController")
+[node name="WallLights" type="Node3D" parent="." unique_id=2049182732]
 
-[node name="BoardMapping" type="Node" parent="." unique_id=1739204581 node_paths=PackedStringArray("board_floor")]
+[node name="WallLightEast" type="OmniLight3D" parent="WallLights" unique_id=2049182733]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 6, -64)
+light_energy = 2.0
+omni_range = 45.0
+
+[node name="WallLightWest" type="OmniLight3D" parent="WallLights" unique_id=2049182734]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 6, -64)
+light_energy = 2.0
+omni_range = 45.0
+
+[node name="WallLightNorth" type="OmniLight3D" parent="WallLights" unique_id=2049182735]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6, -124)
+light_energy = 2.0
+omni_range = 45.0
+
+[node name="WallLightSouth" type="OmniLight3D" parent="WallLights" unique_id=2049182736]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6, -4)
+light_energy = 2.0
+omni_range = 45.0
+
+[node name="BoardMapping" type="Node" parent="." unique_id=885106833 node_paths=PackedStringArray("board_floor")]
 script = ExtResource("5_mapping")
 board_floor = NodePath("../CSGBox3D")
 flip_x = true
 flip_y = true
 
-[node name="RemoteBall" type="Node3D" parent="." unique_id=1093847562 node_paths=PackedStringArray("mapping")]
-script = ExtResource("6_ball")
+[node name="BluePrivateZoneWall" type="CSGBox3D" parent="." unique_id=299090597]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -101.628975)
+material_override = SubResource("StandardMaterial3D_5wdvn")
+size = Vector3(72, 4, 2)
+
+[node name="RedPrivateZoneWall" type="CSGBox3D" parent="." unique_id=262416140]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -26.56617)
+material_override = SubResource("StandardMaterial3D_wxr5f")
+size = Vector3(72, 4, 2)
+
+[node name="RemoteBall" parent="." unique_id=1151017322 node_paths=PackedStringArray("mapping") instance=ExtResource("5_w71tp")]
 mapping = NodePath("../BoardMapping")
 
-[connection signal="input_event" from="XRInputReporter" to="NetworkTest" method="_on_xr_input"]
+[node name="RebondisseurBlue" parent="." unique_id=1105650794 node_paths=PackedStringArray("mapping") instance=ExtResource("8_eghe6")]
+mapping = NodePath("../BoardMapping")
+
+[node name="RebondisseurRed" parent="." unique_id=1758384500 node_paths=PackedStringArray("mapping") instance=ExtResource("8_eghe6")]
+mapping = NodePath("../BoardMapping")
+team = "red"
+
+[node name="BoardItems" type="Node3D" parent="." unique_id=1520846379 node_paths=PackedStringArray("mapping")]
+script = ExtResource("8_items")
+mapping = NodePath("../BoardMapping")
+
+[node name="BoardObstacles" type="Node3D" parent="." unique_id=1052870317 node_paths=PackedStringArray("mapping")]
+script = ExtResource("9_obstacles")
+mapping = NodePath("../BoardMapping")

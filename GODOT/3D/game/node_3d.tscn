@@ -1,0 +1,51 @@
+[gd_scene format=3 uid="uid://blugvei7j8mpg"]
+
+[ext_resource type="Script" uid="uid://dgsnc5ydre7vx" path="res://testproj.gd" id="1_tqp31"]
+[ext_resource type="PackedScene" uid="uid://bcvh3t44eygyn" path="res://3D/player/puppet_player.tscn" id="2_6fveu"]
+[ext_resource type="Script" uid="uid://dpx4a61jcmane" path="res://3D/player/inputs/ServerPlayerInput.gd" id="3_6fveu"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_uhwdc"]
+
+[sub_resource type="SphereMesh" id="SphereMesh_1xdq2"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_1xdq2"]
+size = Vector3(20, 0.101, 20)
+
+[node name="Node3D" type="Node3D" unique_id=1175883082]
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=461391099]
+transform = Transform3D(0.5144194, 0, 0.8575387, 0, 1, 0, -0.8575387, 0, 0.5144194, 4.062117, 0, 4.8721414)
+
+[node name="testproj" type="Area3D" parent="." unique_id=1617983962]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.05917406, 0.95131135, 7.6135025)
+collision_layer = 3
+collision_mask = 3
+script = ExtResource("1_tqp31")
+speed = 5.0
+direction = Vector3(0, 0, 1)
+power = 30.0
+metadata/_custom_type_script = "uid://ci3wx8f6wkors"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="testproj" unique_id=400769248]
+shape = SubResource("SphereShape3D_uhwdc")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="testproj" unique_id=1043363845]
+mesh = SubResource("SphereMesh_1xdq2")
+
+[node name="PuppetPlayer" parent="." unique_id=2112230451 node_paths=PackedStringArray("player_input") instance=ExtResource("2_6fveu")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5221062, 0, 3.286)
+player_input = NodePath("../ServerPlayerInput")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="." unique_id=371687442]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="StaticBody3D" unique_id=1462008390]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.44970703, 0)
+shape = SubResource("BoxShape3D_1xdq2")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=979668911]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.0354776, 0)
+sky_mode = 1
+
+[node name="ServerPlayerInput" type="Node" parent="." unique_id=1046903553]
+script = ExtResource("3_6fveu")
+metadata/_custom_type_script = "uid://dpx4a61jcmane"
