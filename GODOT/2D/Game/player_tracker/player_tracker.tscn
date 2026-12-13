@@ -1,13 +1,73 @@
 [gd_scene format=3 uid="uid://bbg152hgve01t"]
 
 [ext_resource type="Script" uid="uid://myrpmlg4fixr" path="res://2D/Game/player_tracker/player_tracker.gd" id="1_mlsec"]
+[ext_resource type="Texture2D" uid="uid://dchl6i36xedu0" path="res://2D/UI/Spritesheets/VR-Red-Spritesheet.png" id="2_5w2rg"]
 
-[sub_resource type="PrismMesh" id="PrismMesh_1xdq2"]
-size = Vector3(20, 20, 1)
+[sub_resource type="AtlasTexture" id="AtlasTexture_tgqfo"]
+atlas = ExtResource("2_5w2rg")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ae31m"]
+atlas = ExtResource("2_5w2rg")
+region = Rect2(128, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ueqrs"]
+atlas = ExtResource("2_5w2rg")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_umjf6"]
+atlas = ExtResource("2_5w2rg")
+region = Rect2(32, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_r8i21"]
+atlas = ExtResource("2_5w2rg")
+region = Rect2(64, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_kfodi"]
+atlas = ExtResource("2_5w2rg")
+region = Rect2(96, 0, 32, 32)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_rmsmq"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_tgqfo")
+}],
+"loop": 1,
+"name": &"default",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ae31m")
+}],
+"loop": 1,
+"name": &"down",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ueqrs")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_umjf6")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_r8i21")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_kfodi")
+}],
+"loop": 1,
+"name": &"walkCycle",
+"speed": 5.0
+}]
 
 [node name="PlayerTracker" type="Node2D" unique_id=286893190]
 script = ExtResource("1_mlsec")
 
-[node name="MeshInstance2D" type="MeshInstance2D" parent="." unique_id=407466086]
+[node name="sprite" type="AnimatedSprite2D" parent="." unique_id=1071818264]
 rotation = 3.1415927
-mesh = SubResource("PrismMesh_1xdq2")
+scale = Vector2(4, 4)
+sprite_frames = SubResource("SpriteFrames_rmsmq")
+autoplay = "default"
