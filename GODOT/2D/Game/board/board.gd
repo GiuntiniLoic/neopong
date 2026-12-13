@@ -16,7 +16,9 @@ var step = 0.0
 @onready var ball: Ball = $Balle
 @onready var ux: ScoreBoard = $Ux
 @onready var clock: AnimatedSprite2D = $Clock
+@onready var time: Label = $Time
 @onready var countdown: Countdown = $CanvasLayer/Countdown
+@onready var music_player: AudioStreamPlayer = $musicPlayer
 @onready var progress_bar_red: PowerBar = $ProgressBarRed
 @onready var progress_bar_blue: PowerBar = $ProgressBarBlue
 
@@ -85,8 +87,7 @@ func _ready() -> void:
 	game_timer = Timer.new()
 	game_timer.one_shot = true
 	game_timer.wait_time = game_duration
-	step = game_duration/16
-	milestone = game_duration-step
+	milestone = game_duration-1
 	game_timer.timeout.connect(_on_game_timer_timeout)
 	game_timer.timeout.connect(progress_bar_blue.on_game_over)
 	game_timer.timeout.connect(progress_bar_red.on_game_over)
@@ -209,7 +210,6 @@ func _apply_game_state(data: Dictionary) -> void:
 				progress_bar_blue.gameStarted = true
 				progress_bar_red.gameStarted = true
 			ball.launch()
-			clock.play()
 		"finished":
 			if previous == "":
 				# The previous match is over: start a new one
@@ -220,8 +220,7 @@ func _apply_game_state(data: Dictionary) -> void:
 
 func _start_match(duration: float) -> void:
 	game_duration = duration
-	step = game_duration / 16
-	milestone = game_duration - step
+	milestone = game_duration - 1
 	match_started.emit()
 
 
@@ -243,11 +242,13 @@ func _process(_delta: float) -> void:
 	var time_left := server_time_left if online else game_timer.time_left
 	if running and not is_game_over:
 		if(time_left <= milestone):
-			clock.update_timer()
-			milestone -= step
-	  
+			time.goDown()
+			milestone -= 1
+		if(time_left <= 60.0):
+			music_player.pitch_scale = 1.10
 	if test_mode:
 		handle_test_script()
+	
 	
 	if Input.is_action_just_pressed("ui_accept") and test_mode:
 		current_phase += 1
@@ -261,12 +262,12 @@ func _on_ball_first_launched() -> void:
 	if game_timer.is_stopped() and not is_game_over:
 		if not test_mode:
 			game_timer.start()
-			clock.play()
 
 
 func _on_game_timer_timeout() -> void:
 	is_game_over = true
 	clock.update_timer()
+	time.goDown()
 
 	# Stops the ball and forbids any new launch
 	ball.end_game()
@@ -279,6 +280,7 @@ func _on_game_timer_timeout() -> void:
 	# Removes the slingshot projectiles still in play
 	for projectile in get_tree().get_nodes_in_group("projectile"):
 		projectile.queue_free()
+	music_player.stop()
 
 	ux.show_game_over()
 
@@ -313,6 +315,7 @@ func _on_countdown_finished():
 		ball.launch(Vector2.LEFT)
 	else:
 		ball.launch()
+		music_player.play()
 
 func test_disable_buttons() -> void:
 	vacuum_button_blue.disabled = true
