@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://spectator/spectator_camera.gd" id="1_script"]
+
+[node name="SpectatorCamera" type="Node3D" unique_id=1862037521]
+script = ExtResource("1_script")
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=1310947286]
+projection = 1
+current = true
+size = 36.0
+far = 240.0

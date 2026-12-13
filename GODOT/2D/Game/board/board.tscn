@@ -28,7 +28,6 @@
 [ext_resource type="Script" uid="uid://dcl2f4xss3714" path="res://2D/Game/board/slingshot_button_red.gd" id="23_ipnii"]
 [ext_resource type="AudioStream" uid="uid://dlcxig1jx84fq" path="res://sfx/ticking.mp3" id="23_npno7"]
 [ext_resource type="Script" uid="uid://bvffhkrei8j30" path="res://2D/Game/board/vacuum_button_blue.gd" id="23_s3dvk"]
-[ext_resource type="Script" uid="uid://sds01hvdy0um" path="res://2D/Game/board/slingshot_button_blue.gd" id="24_ipnii"]
 [ext_resource type="Texture2D" uid="uid://k1diw3kd1n4f" path="res://2D/UI/Spritesheets/explosion.png" id="26_f2tru"]
 [ext_resource type="Texture2D" uid="uid://cb67x8nycxvqx" path="res://2D/UI/Spritesheets/clock.png" id="27_jfqx4"]
 [ext_resource type="Script" uid="uid://chda3wmio0qmd" path="res://2D/Game/board/clock.gd" id="28_jfqx4"]
@@ -46,7 +45,7 @@
 [ext_resource type="AudioStream" uid="uid://cyuylgx2yqshs" path="res://sfx/crowd-cheer-deltarune.mp3" id="42_4aid4"]
 [ext_resource type="AudioStream" uid="uid://cnhopnwcmj55f" path="res://sfx/Pokémon Trading Card Game - music.mp3" id="44_cfuhj"]
 [ext_resource type="PackedScene" uid="uid://bbg152hgve01t" path="res://2D/Game/player_tracker/player_tracker.tscn" id="40_wmlxn"]
-[ext_resource type="Script" path="res://2D/Game/obstacle/board_obstacles_2d.gd" id="99_obstacles"]
+[ext_resource type="Script" uid="uid://cmjumyrl56dva" path="res://2D/Game/obstacle/board_obstacles_2d.gd" id="99_obstacles"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_cx5q7"]
 texture = ExtResource("7_m44qf")
@@ -1173,10 +1172,9 @@ horizontal_alignment = 1
 script = ExtResource("29_rwbuv")
 
 [node name="ProgressBarRed" type="ProgressBar" parent="." unique_id=575213242]
-offset_left = 25.000002
-offset_top = 32.107014
-offset_right = 681.0366
-offset_bottom = 70.01985
+offset_left = 250.0
+offset_right = 970.0
+offset_bottom = 250.0
 rotation = 1.5707964
 theme_override_styles/fill = SubResource("StyleBoxFlat_jfqx4")
 max_value = 2000.0
@@ -1185,10 +1183,10 @@ show_percentage = false
 script = ExtResource("16_ljpcf")
 
 [node name="ProgressBarBlue" type="ProgressBar" parent="." unique_id=1294379502]
-offset_left = 1255.0
-offset_top = 688.00006
-offset_right = 1910.2515
-offset_bottom = 725.9129
+offset_left = 1030.0
+offset_top = 720.0
+offset_right = 1750.0
+offset_bottom = 970.0
 rotation = -1.5707964
 theme_override_styles/fill = SubResource("StyleBoxFlat_p5r8g")
 max_value = 2000.0
@@ -1196,55 +1194,29 @@ rounded = true
 show_percentage = false
 script = ExtResource("16_ljpcf")
 
-[node name="VacuumButtonRed" type="TextureButton" parent="." unique_id=1870149725 node_paths=PackedStringArray("progressBarRed", "slingshotButtonRed", "vacuum_red_zone")]
-offset_left = 85.0
-offset_top = 249.0
-offset_right = 139.0
-offset_bottom = 303.0
+[node name="VacuumButtonRed" type="TextureButton" parent="." unique_id=1870149725 node_paths=PackedStringArray("progressBarRed", "vacuum_red_zone")]
+offset_left = 63.0
+offset_top = 328.0
+offset_right = 117.0
+offset_bottom = 382.0
 rotation = 1.5707964
 texture_normal = ExtResource("17_gxdqr")
 texture_disabled = ExtResource("19_v7i47")
 script = ExtResource("19_gwtj2")
 progressBarRed = NodePath("../ProgressBarRed")
-slingshotButtonRed = NodePath("../SlingshotButtonRed")
 vacuum_red_zone = NodePath("../VacuumZoneRed")
 
-[node name="SlingshotButtonRed" type="TextureButton" parent="." unique_id=182699997 node_paths=PackedStringArray("progressBarRed", "vacuumButtonRed")]
-offset_left = 85.0
-offset_top = 411.0
-offset_right = 139.0
-offset_bottom = 465.0
-rotation = 1.5707964
-texture_normal = ExtResource("21_evq1a")
-texture_disabled = ExtResource("22_s3dvk")
-script = ExtResource("23_ipnii")
-progressBarRed = NodePath("../ProgressBarRed")
-vacuumButtonRed = NodePath("../VacuumButtonRed")
-
-[node name="VacuumButtonBlue" type="TextureButton" parent="." unique_id=572049284 node_paths=PackedStringArray("progressBarBlue", "slingshotButtonBlue", "vacuum_blue_zone")]
-offset_left = 1192.0
-offset_top = 465.0
-offset_right = 1246.0
-offset_bottom = 519.0
+[node name="VacuumButtonBlue" type="TextureButton" parent="." unique_id=572049284 node_paths=PackedStringArray("progressBarBlue", "vacuum_blue_zone")]
+offset_left = 1213.0
+offset_top = 384.0
+offset_right = 1267.0
+offset_bottom = 438.0
 rotation = -1.5707964
 texture_normal = ExtResource("17_gxdqr")
 texture_disabled = ExtResource("19_v7i47")
 script = ExtResource("23_s3dvk")
 progressBarBlue = NodePath("../ProgressBarBlue")
-slingshotButtonBlue = NodePath("../SlingshotButtonBlue")
 vacuum_blue_zone = NodePath("../VacuumZoneBlue")
-
-[node name="SlingshotButtonBlue" type="TextureButton" parent="." unique_id=322878962 node_paths=PackedStringArray("progressBarBlue", "vacuumButtonBlue")]
-offset_left = 1192.0
-offset_top = 303.0
-offset_right = 1246.0
-offset_bottom = 357.0
-rotation = -1.5707964
-texture_normal = ExtResource("21_evq1a")
-texture_disabled = ExtResource("22_s3dvk")
-script = ExtResource("24_ipnii")
-progressBarBlue = NodePath("../ProgressBarBlue")
-vacuumButtonBlue = NodePath("../VacuumButtonBlue")
 
 [node name="ResultRed" type="AnimatedSprite2D" parent="." unique_id=1267457587]
 position = Vector2(323.00003, 350.00003)

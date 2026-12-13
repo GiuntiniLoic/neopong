@@ -9,7 +9,7 @@ const TEAM_COLORS := {
 @export_enum("blue", "red") var team: String = "blue"
 @export var smooth_speed: float = 15.0
 
-@onready var mesh_instance: MeshInstance2D = $MeshInstance2D
+@onready var sprite: AnimatedSprite2D = $sprite
 
 var _target_position: Vector2
 var _target_rotation: float = 0.0
@@ -19,8 +19,8 @@ var _has_state: bool = false
 func _ready() -> void:
 	z_index = 100
 	_target_position = position
-	if mesh_instance:
-		mesh_instance.modulate = TEAM_COLORS.get(team, Color.WHITE)
+	if sprite:
+		sprite.modulate = TEAM_COLORS.get(team, Color.WHITE)
 	visible = false
 	Network.message_received.connect(_on_network_message)
 
@@ -29,6 +29,10 @@ func _process(delta: float) -> void:
 	if not _has_state:
 		return
 	var weight: float = minf(1.0, smooth_speed * delta)
+	if(_target_position != position): 
+		sprite.play("walkCycle") 
+	else:
+		sprite.play("default")
 	position = position.lerp(_target_position, weight)
 	rotation = lerp_angle(rotation, _target_rotation, weight)
 
