@@ -2,6 +2,7 @@
 
 [ext_resource type="LabelSettings" uid="uid://dc53o0ro4gg8l" path="res://2D/Game/board/countdowntext.tres" id="1_1m0gu"]
 [ext_resource type="Script" uid="uid://dw8qpm7ka5dl1" path="res://2D/Game/board/countdown.gd" id="1_md7ca"]
+[ext_resource type="AudioStream" uid="uid://dfrnsrpxt2fas" path="res://sfx/countdown-3-2-1-go.mp3" id="3_p3d74"]
 
 [sub_resource type="Animation" id="Animation_32ta4"]
 length = 0.001
@@ -118,3 +119,7 @@ vertical_alignment = 1
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1496291497]
 libraries/ = SubResource("AnimationLibrary_ll8gn")
+
+[node name="sfxCountdown" type="AudioStreamPlayer" parent="." unique_id=1427769900]
+stream = ExtResource("3_p3d74")
+bus = &"Sounds"

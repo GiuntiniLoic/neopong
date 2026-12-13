@@ -1,7 +1,7 @@
 extends Label
 
 @onready var timer_ticking: AudioStreamPlayer = $TimerTicking
-var currentValue = 10
+var currentValue = 180
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
 	add_theme_font_size_override("font_size", 120)
@@ -15,11 +15,12 @@ func goDown() -> void:
 		timer_ticking.stop()
 		visible = false
 		return
-	if(currentValue <= 15):
+	if(currentValue <= 10):
 		timer_ticking.pitch_scale = 1.10
-	if(currentValue <= 45):
+	if(currentValue <= 30):
 		if(!timer_ticking.playing):
 			timer_ticking.play()
+			timer_ticking.loop = true
 	text = str(currentValue)
 
 

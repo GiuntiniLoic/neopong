@@ -6,7 +6,7 @@ signal test_mode_activated
 signal match_started
 
 # Total duration of a game, in seconds (3 minutes by default)
-@export var game_duration: float = 10.0
+@export var game_duration: float = 180.0
 var milestone = 0.0
 var step = 0.0
 
@@ -17,6 +17,7 @@ var step = 0.0
 @onready var countdown: Countdown = $CanvasLayer/Countdown
 @onready var progress_bar_red: ProgressBar = $ProgressBarRed
 @onready var progress_bar_blue: ProgressBar = $ProgressBarBlue
+@onready var music_player: AudioStreamPlayer = $musicPlayer
 
 const SLINGSHOT_PROJECTILE = preload("uid://v0s1jbtupl54")
 
@@ -181,8 +182,7 @@ func _apply_game_state(data: Dictionary) -> void:
 
 func _start_match(duration: float) -> void:
 	game_duration = duration
-	step = game_duration / 16
-	milestone = game_duration - step
+	milestone = game_duration - 1
 	match_started.emit()
 
 
@@ -202,9 +202,11 @@ func _process(_delta: float) -> void:
 		if(time_left <= milestone):
 			time.goDown()
 			milestone -= 1
-	  
+		if(time_left <= 60.0):
+			music_player.pitch_scale = 1.10
 	if test_mode:
 		handle_test_script()
+	
 	
 	if Input.is_action_just_pressed("ui_accept") and test_mode:
 		current_phase += 1
@@ -236,6 +238,7 @@ func _on_game_timer_timeout() -> void:
 	# Removes the slingshot projectiles still in play
 	for projectile in get_tree().get_nodes_in_group("projectile"):
 		projectile.queue_free()
+	music_player.stop()
 
 	ux.show_game_over()
 
@@ -270,6 +273,7 @@ func _on_countdown_finished():
 		ball.launch(Vector2.LEFT)
 	else:
 		ball.launch()
+		music_player.play()
 
 func test_disable_buttons()->void:
 	vacuum_button_blue.disabled = true

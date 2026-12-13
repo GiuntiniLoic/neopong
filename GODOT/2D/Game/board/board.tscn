@@ -26,6 +26,7 @@
 [ext_resource type="Script" uid="uid://cmno2d05koqyw" path="res://2D/Game/board/time.gd" id="22_ax4o3"]
 [ext_resource type="Texture2D" uid="uid://c4frycutuixw2" path="res://2D/Game/sprite/fronde-des.png" id="22_s3dvk"]
 [ext_resource type="Script" uid="uid://dcl2f4xss3714" path="res://2D/Game/board/slingshot_button_red.gd" id="23_ipnii"]
+[ext_resource type="AudioStream" uid="uid://dlcxig1jx84fq" path="res://sfx/ticking.mp3" id="23_npno7"]
 [ext_resource type="Script" uid="uid://bvffhkrei8j30" path="res://2D/Game/board/vacuum_button_blue.gd" id="23_s3dvk"]
 [ext_resource type="Script" uid="uid://sds01hvdy0um" path="res://2D/Game/board/slingshot_button_blue.gd" id="24_ipnii"]
 [ext_resource type="Texture2D" uid="uid://k1diw3kd1n4f" path="res://2D/UI/Spritesheets/explosion.png" id="26_f2tru"]
@@ -41,6 +42,9 @@
 [ext_resource type="Texture2D" uid="uid://cseetwh1najba" path="res://2D/UI/Sprites/quitbtn.png" id="36_iptai"]
 [ext_resource type="Script" uid="uid://dgix000m1ciku" path="res://2D/Game/board/replay_button.gd" id="36_uwlmn"]
 [ext_resource type="Script" uid="uid://pqlegugvnjva" path="res://2D/Game/board/quit_button.gd" id="38_uwlmn"]
+[ext_resource type="AudioStream" uid="uid://dsmlv3j746av1" path="res://sfx/810183__mokasza__shine.mp3" id="39_35s1a"]
+[ext_resource type="AudioStream" uid="uid://cyuylgx2yqshs" path="res://sfx/crowd-cheer-deltarune.mp3" id="42_4aid4"]
+[ext_resource type="AudioStream" uid="uid://cnhopnwcmj55f" path="res://sfx/Pokémon Trading Card Game - music.mp3" id="44_cfuhj"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_cx5q7"]
 texture = ExtResource("7_m44qf")
@@ -1144,6 +1148,7 @@ vertical_alignment = 1
 script = ExtResource("22_ax4o3")
 
 [node name="TimerTicking" type="AudioStreamPlayer" parent="Time" unique_id=2102532270]
+stream = ExtResource("23_npno7")
 
 [node name="ScoreBlue" type="Label" parent="." unique_id=11955363]
 offset_left = 763.00006
@@ -1247,6 +1252,10 @@ sprite_frames = SubResource("SpriteFrames_rmsmq")
 animation = &"draw"
 script = ExtResource("34_ugljs")
 
+[node name="EndGameShine" type="AudioStreamPlayer" parent="ResultRed" unique_id=618583928]
+stream = ExtResource("39_35s1a")
+bus = &"Sounds"
+
 [node name="ResultBlue" type="AnimatedSprite2D" parent="." unique_id=1725901313]
 position = Vector2(961.99994, 355.99997)
 rotation = -1.5707964
@@ -1263,6 +1272,10 @@ offset_bottom = 606.0
 scale = Vector2(3, 3)
 texture_normal = ExtResource("35_3cu3k")
 script = ExtResource("36_uwlmn")
+
+[node name="sfxCrowdClapping" type="AudioStreamPlayer" parent="ReplayButton" unique_id=437515042]
+stream = ExtResource("42_4aid4")
+bus = &"Sounds"
 
 [node name="QuitButton" type="TextureButton" parent="." unique_id=773632134]
 offset_left = 702.0
@@ -1282,6 +1295,11 @@ position = Vector2(167, 357)
 [node name="vacuum_test_aim_position" type="Marker2D" parent="." unique_id=1271949457]
 position = Vector2(1128, 593)
 
+[node name="musicPlayer" type="AudioStreamPlayer" parent="." unique_id=1178973680]
+stream = ExtResource("44_cfuhj")
+volume_db = -6.0
+bus = &"Music"
+
 [connection signal="match_started" from="." to="RebondisseurZoneBleu" method="_on_board_match_started"]
 [connection signal="match_started" from="." to="RebondisseurZoneRouge" method="_on_board_match_started"]
 [connection signal="countdown_finished" from="CanvasLayer/Countdown" to="ProgressBarRed" method="_on_countdown_countdown_finished"]
@@ -1293,5 +1311,7 @@ position = Vector2(1128, 593)
 [connection signal="animation_finished" from="Clock" to="ResultBlue" method="_on_clock_animation_finished"]
 [connection signal="animation_finished" from="Clock" to="ReplayButton" method="_on_clock_animation_finished"]
 [connection signal="animation_finished" from="Clock" to="QuitButton" method="_on_clock_animation_finished"]
+[connection signal="showEndGameButtons" from="ResultRed" to="ReplayButton" method="_on_result_red_show_end_game_buttons"]
+[connection signal="showEndGameButtons" from="ResultRed" to="QuitButton" method="_on_result_red_show_end_game_buttons"]
 [connection signal="pressed" from="ReplayButton" to="ReplayButton" method="_on_pressed"]
 [connection signal="pressed" from="QuitButton" to="QuitButton" method="_on_pressed"]
