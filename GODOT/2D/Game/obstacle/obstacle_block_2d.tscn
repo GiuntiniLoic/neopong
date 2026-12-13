@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://2D/Game/obstacle/obstacle_block_2d.gd" id="1_script"]
+[ext_resource type="AudioStream" path="res://3D/obstacles/sfx/obstacle_place.wav" id="2_sfx"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_block"]
 size = Vector2(60, 60)
@@ -89,3 +90,7 @@ offset_right = 30.0
 offset_bottom = 40.0
 mouse_filter = 2
 color = Color(0.3, 1, 0.4, 1)
+
+[node name="PlaceSound" type="AudioStreamPlayer" parent="." unique_id=1847300962]
+stream = ExtResource("2_sfx")
+volume_db = -3.0

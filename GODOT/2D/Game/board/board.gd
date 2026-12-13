@@ -207,8 +207,9 @@ func _apply_game_state(data: Dictionary) -> void:
 			if previous == "":
 				# The table (re)joined a match already running
 				_start_match(float(data.get("duration", game_duration)))
-				progress_bar_blue.gameStarted = true
-				progress_bar_red.gameStarted = true
+			# The XP bars accept XP (goals, orbs) and drain powers only during the match
+			progress_bar_blue.gameStarted = true
+			progress_bar_red.gameStarted = true
 			ball.launch()
 		"finished":
 			if previous == "":

@@ -4,8 +4,9 @@ class_name TableSync
 ## Created by board.gd when the game runs online (not in demo mode).
 ##
 ## Sends:    ball_state, bouncer_state, power_gauge, power_activate
-## Receives: player_state, item_removed (VR players drawn as a simple overlay;
-## the obstacles have their own scene, see 2D/Game/obstacle/)
+## Receives: xp_gain (XP orbs, added to the XP bars), item_removed (log only).
+## The VR players are shown by PlayerTracker (2D/Game/player_tracker/), the obstacles
+## by 2D/Game/obstacle/.
 ##
 ## Positions are exchanged in normalized board coordinates: (0,0) = top-left
 ## of the board, (1,1) = bottom-right, whatever the screen resolution.
@@ -15,7 +16,6 @@ const SEND_RATE := 20.0
 ## Updates per second for the power gauges
 const GAUGE_RATE := 4.0
 
-const TEAM_COLORS := {"blue": Color(0.3, 0.5, 1.0), "red": Color(1.0, 0.3, 0.3)}
 
 var board_rect := Rect2()
 var ball: Ball
@@ -32,7 +32,6 @@ var _next_projectile_id := 1
 var _active_projectiles := {}  # id (int) -> true
 
 # What the headsets sent, drawn on top of the board
-var _vr_players := {}   # team -> { position: Vector2, rot: float }
 
 
 func _ready() -> void:
@@ -162,27 +161,12 @@ func from_board(x: float, y: float) -> Vector2:
 
 func _on_network_message(type: String, data: Dictionary) -> void:
 	match type:
-		"player_state":
-			_vr_players[data.get("team", "")] = {
-				"position": from_board(data.get("x", 0.0), data.get("y", 0.0)),
-				"rot": float(data.get("rot", 0.0)),
-			}
-		"client_left":
-			if data.get("role") == "vr":
-				_vr_players.erase(data.get("team", ""))
+		"xp_gain":
+			# A VR player picked up an XP orb: XP for its team's bar
+			var bar = gauges.get(data.get("team", ""))
+			if bar and bar.has_method("add_xp"):
+				bar.add_xp(float(data.get("amount", 0.0)))
+			return
 		"item_removed":
 			if data.has("team"):
 				print("[Table] %s player collected a %s" % [data.team, data.get("kind", "item")])
-		_:
-			return
-	queue_redraw()
-
-
-## Placeholder visuals until real sprites exist:
-## VR players as team-colored circles with a line showing where they look.
-func _draw() -> void:
-	for team in _vr_players:
-		var player: Dictionary = _vr_players[team]
-		var color: Color = TEAM_COLORS.get(team, Color.WHITE)
-		draw_circle(player.position, 18, color)
-		draw_line(player.position, player.position + Vector2.UP.rotated(player.rot) * 30, Color.WHITE, 4)

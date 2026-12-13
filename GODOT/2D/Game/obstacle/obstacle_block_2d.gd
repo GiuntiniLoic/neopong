@@ -37,6 +37,7 @@ var remaining: float = 15.0  ## seconds, counted down locally between server mes
 @onready var _time_label: Label = $Visual/TimeLabel
 @onready var _time_fill: ColorRect = $Visual/TimeBarFill
 @onready var _hit_area: Area2D = $HitArea
+@onready var _place_sound: AudioStreamPlayer = $PlaceSound
 
 var _bar_width: float
 var _destroying := false
@@ -56,6 +57,11 @@ func setup(data: Dictionary) -> void:
 	lifetime = float(data.get("lifetime_ms", 15000)) / 1000.0
 	remaining = float(data.get("remaining_ms", lifetime * 1000.0)) / 1000.0
 	_update_state()
+
+	# Only a block that was just placed makes a sound (not the ones sent again
+	# to a table that reconnects)
+	if remaining > lifetime - 0.5:
+		_place_sound.play()
 
 	# Brand new: pops in
 	_visual.scale = Vector2.ONE * 0.05

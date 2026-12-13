@@ -1,0 +1,57 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://spectator/spectator_xp_bar.gd" id="1_script"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar"]
+bg_color = Color(1, 1, 1, 0.12)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 0.5)
+
+[node name="SpectatorXpBar" type="HBoxContainer" unique_id=1312904558]
+mouse_filter = 2
+theme_override_constants/separation = 10
+script = ExtResource("1_script")
+
+[node name="Title" type="Label" parent="." unique_id=1847726913]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "XP"
+vertical_alignment = 1
+
+[node name="Bar" type="Panel" parent="." unique_id=1450372894]
+custom_minimum_size = Vector2(150, 18)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_bar")
+
+[node name="Fill" type="ColorRect" parent="Bar" unique_id=1078133905]
+layout_mode = 0
+offset_right = 1.0
+offset_bottom = 18.0
+mouse_filter = 2
+color = Color(1, 0.25, 0.2, 1)
+
+[node name="HalfMarker" type="ColorRect" parent="Bar" unique_id=1693017528]
+layout_mode = 1
+anchors_preset = 13
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -1.0
+offset_right = 1.0
+grow_horizontal = 2
+mouse_filter = 2
+color = Color(1, 1, 1, 0.8)
+
+[node name="Percent" type="Label" parent="." unique_id=1984260374]
+custom_minimum_size = Vector2(52, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "0%"
+horizontal_alignment = 2
+vertical_alignment = 1

@@ -1,0 +1,102 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://3D/ui/xp_bar/xp_bar_ui.gd" id="1_script"]
+
+[sub_resource type="StandardMaterial3D" id="Material_panel"]
+render_priority = 8
+transparency = 1
+no_depth_test = true
+shading_mode = 0
+albedo_color = Color(0.05, 0.05, 0.1, 0.55)
+
+[sub_resource type="QuadMesh" id="QuadMesh_panel"]
+material = SubResource("Material_panel")
+size = Vector2(0.36, 0.19)
+
+[sub_resource type="StandardMaterial3D" id="Material_bar_back"]
+render_priority = 9
+transparency = 1
+no_depth_test = true
+shading_mode = 0
+albedo_color = Color(1, 1, 1, 0.15)
+
+[sub_resource type="QuadMesh" id="QuadMesh_bar_back"]
+material = SubResource("Material_bar_back")
+size = Vector2(0.3, 0.045)
+
+[sub_resource type="StandardMaterial3D" id="Material_bar_fill"]
+render_priority = 10
+transparency = 1
+no_depth_test = true
+shading_mode = 0
+albedo_color = Color(1, 0.25, 0.2, 1)
+
+[sub_resource type="QuadMesh" id="QuadMesh_bar_fill"]
+material = SubResource("Material_bar_fill")
+size = Vector2(0.3, 0.045)
+
+[sub_resource type="StandardMaterial3D" id="Material_marker"]
+render_priority = 11
+transparency = 1
+no_depth_test = true
+shading_mode = 0
+albedo_color = Color(1, 1, 1, 0.8)
+
+[sub_resource type="QuadMesh" id="QuadMesh_marker"]
+material = SubResource("Material_marker")
+size = Vector2(0.004, 0.06)
+
+[node name="XpBarUi" type="Node3D" unique_id=1584396027]
+script = ExtResource("1_script")
+
+[node name="Panel" type="MeshInstance3D" parent="." unique_id=1938057261]
+cast_shadow = 0
+mesh = SubResource("QuadMesh_panel")
+
+[node name="Title" type="Label3D" parent="." unique_id=1460352876]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.115, 0.08, 0.001)
+pixel_size = 0.0009
+no_depth_test = true
+render_priority = 12
+outline_render_priority = 11
+text = "XP"
+font_size = 32
+outline_size = 8
+
+[node name="Percent" type="Label3D" parent="." unique_id=1129387765]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.11, 0.08, 0.001)
+pixel_size = 0.0009
+no_depth_test = true
+render_priority = 12
+outline_render_priority = 11
+text = "0%"
+font_size = 32
+outline_size = 8
+
+[node name="BarBack" type="MeshInstance3D" parent="." unique_id=1335710904]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.025, 0.002)
+cast_shadow = 0
+mesh = SubResource("QuadMesh_bar_back")
+
+[node name="BarFill" type="MeshInstance3D" parent="." unique_id=1714658029]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.025, 0.003)
+cast_shadow = 0
+mesh = SubResource("QuadMesh_bar_fill")
+
+[node name="HalfMarker" type="MeshInstance3D" parent="." unique_id=1068813652]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.025, 0.004)
+cast_shadow = 0
+mesh = SubResource("QuadMesh_marker")
+
+[node name="Powers" type="Node3D" parent="." unique_id=1917256364]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.045, 0.002)
+
+[node name="Slingshot" type="Label3D" parent="Powers" unique_id=1293406917]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.01, 0)
+pixel_size = 0.0008
+no_depth_test = true
+render_priority = 12
+outline_render_priority = 11
+text = "X  Slingshot (50%)"
+font_size = 28
+outline_size = 8

@@ -89,7 +89,7 @@ Several spectator screens can be connected at once.
 |------|------|---------|
 | `game_state` | `{ phase, time_left, duration, scores: {blue, red}, ready: {blue, red} }` | everyone, on change + every second |
 | `goal` | `{ team, scores }` | everyone |
-| `item_spawned` | `{ id, kind: "obstacle_box", x, y }` (exp orbs later) | VR |
+| `item_spawned` | `{ id, kind: "obstacle_box" \| "exp_orb", x, y }` | VR + spectators |
 | `item_removed` | `{ id, kind?, team? }` (`team` = who collected it, absent if cleared) | everyone |
 | `error` | `{ message }` | the sender of an invalid message |
 | `server_ping` | `{ id, message }` | VR, when `ping` is typed in the server console |
@@ -134,6 +134,17 @@ at least 15 m from each other and 6 m from a VR player. A collected box comes ba
 The headsets show them with `3D/items/board_items.gd` (Mario Kart Wii style boxes,
 `item_box.gd`). Without a match, type `box` in the server console to spawn one, `items` to
 list them.
+
+### XP orbs
+
+The XP bars on the table no longer fill over time: they gain XP from goals (as before) and
+from XP orbs. While a match is playing, the server spawns an orb every 3 s, up to 5 at a
+time, in the middle field (`ITEM_RULES.exp_orb` in `server.js`). A VR player picks one up
+by walking into it (`item_collected`, like the boxes): the server removes it and sends
+`xp_gain { team, amount: 0.1 }` to the table, which adds 10% to that team's bar
+(`PowerBar.add_xp`). If that team's bar is already full (last `power_gauge` from the table),
+the orb stays and the headset gets `item_collect_refused { id, reason: "xp_full" }`.
+Console: `orb` spawns one.
 
 ### Picking up boxes and inventory (issue #7, task 4.2)
 

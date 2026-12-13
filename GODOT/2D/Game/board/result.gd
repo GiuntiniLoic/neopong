@@ -26,7 +26,11 @@ func _on_clock_animation_finished() -> void:
 		end_game_shine.play()
 
 func _process(delta: float) -> void:
-	if(visible and modulate.a < 1):
+	# Nothing to do until the result is shown, at the end of the game
+	# (otherwise the Replay / Quit buttons appeared 2 s after the board opened)
+	if not visible:
+		return
+	if(modulate.a < 1):
 		modulate.a += 0.02
 	if(timeWait < 120):
 		timeWait += 1

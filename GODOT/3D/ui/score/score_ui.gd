@@ -1,6 +1,10 @@
 extends Node3D
 class_name ScoreUI
 
+## Emitted when the score pops after a goal; `duration` = whole animation, in seconds.
+## Other HUD elements can move out of the way meanwhile (see make_room_for_score.gd).
+signal pop_started(duration: float)
+
 const TEAM_COLORS := {
 	"blue": Color(0.553, 0.628, 1.0, 1.0),
 	"red": Color(1.0, 0.478, 0.41, 1.0),
@@ -90,6 +94,7 @@ func _on_score_updated() -> void:
 
 
 func _play_pop_animation() -> void:
+	pop_started.emit(pop_duration + 2.0 * pop_transition_time)
 	if _scale_tween and _scale_tween.is_valid():
 		_scale_tween.kill()
 
