@@ -4,6 +4,7 @@ class_name Countdown
 @onready var label_left: Label = $Container/HBoxContainer/LabelLeft
 @onready var label_right: Label = $Container/HBoxContainer/LabelRight
 @onready var animation_player: AnimationPlayer = $AnimationPlayer
+@onready var sfx_countdown: AudioStreamPlayer = $sfxCountdown
 
 signal countdown_started
 signal countdown_finished
@@ -30,6 +31,7 @@ func _on_countdown_started()->void:
 	timer.wait_time = 1.0
 	timer.one_shot = true
 	timer.start()
+	sfx_countdown.play()
 	
 	change_text(str(countdown))
 	

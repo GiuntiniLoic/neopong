@@ -19,9 +19,13 @@
 [ext_resource type="Texture2D" uid="uid://cu75sbk14wexp" path="res://2D/Game/sprite/space-transition.png" id="12_ljpcf"]
 [ext_resource type="Script" uid="uid://brbyyu7agp3uc" path="res://2D/Game/board/progress_bar.gd" id="16_ljpcf"]
 [ext_resource type="Script" uid="uid://dvjl1314f2buf" path="res://2D/Game/board/vacuum_button_red.gd" id="19_gwtj2"]
+[ext_resource type="Texture2D" uid="uid://ds0uxdxd41u6i" path="res://2D/Game/sprite/aspirateur-des.png" id="19_v7i47"]
+[ext_resource type="AudioStream" uid="uid://ba1rgrw6bqfck" path="res://sfx/explosion.wav" id="20_wmlxn"]
 [ext_resource type="Texture2D" uid="uid://bad7u5o3ygjpu" path="res://2D/Game/sprite/fronde.png" id="21_evq1a"]
+[ext_resource type="Script" uid="uid://cmno2d05koqyw" path="res://2D/Game/board/time.gd" id="22_ax4o3"]
 [ext_resource type="Texture2D" uid="uid://c4frycutuixw2" path="res://2D/Game/sprite/fronde-des.png" id="22_s3dvk"]
 [ext_resource type="Script" uid="uid://dcl2f4xss3714" path="res://2D/Game/board/slingshot_button_red.gd" id="23_ipnii"]
+[ext_resource type="AudioStream" uid="uid://dlcxig1jx84fq" path="res://sfx/ticking.mp3" id="23_npno7"]
 [ext_resource type="Script" uid="uid://bvffhkrei8j30" path="res://2D/Game/board/vacuum_button_blue.gd" id="23_s3dvk"]
 [ext_resource type="Texture2D" uid="uid://jslgxn1t6hwk" path="res://2D/Game/sprite/purpleshoe.png" id="24_ax4o3"]
 [ext_resource type="Script" uid="uid://sds01hvdy0um" path="res://2D/Game/board/slingshot_button_blue.gd" id="24_ipnii"]
@@ -39,6 +43,9 @@
 [ext_resource type="Texture2D" uid="uid://cseetwh1najba" path="res://2D/UI/Sprites/quitbtn.png" id="36_iptai"]
 [ext_resource type="Script" uid="uid://dgix000m1ciku" path="res://2D/Game/board/replay_button.gd" id="36_uwlmn"]
 [ext_resource type="Script" uid="uid://pqlegugvnjva" path="res://2D/Game/board/quit_button.gd" id="38_uwlmn"]
+[ext_resource type="AudioStream" uid="uid://dsmlv3j746av1" path="res://sfx/810183__mokasza__shine.mp3" id="39_35s1a"]
+[ext_resource type="AudioStream" uid="uid://cyuylgx2yqshs" path="res://sfx/crowd-cheer-deltarune.mp3" id="42_4aid4"]
+[ext_resource type="AudioStream" uid="uid://cnhopnwcmj55f" path="res://sfx/Pokémon Trading Card Game - music.mp3" id="44_cfuhj"]
 [ext_resource type="PackedScene" uid="uid://bbg152hgve01t" path="res://2D/Game/player_tracker/player_tracker.tscn" id="40_wmlxn"]
 [ext_resource type="Script" uid="uid://cmjumyrl56dva" path="res://2D/Game/obstacle/board_obstacles_2d.gd" id="99_obstacles"]
 
@@ -1118,15 +1125,33 @@ blue_result = NodePath("../ResultBlue")
 red_result = NodePath("../ResultRed")
 
 [node name="Clock" type="AnimatedSprite2D" parent="." unique_id=1684310584]
-position = Vector2(642, 75)
-scale = Vector2(2.3, 2.3)
+position = Vector2(646, 354)
+scale = Vector2(4, 4)
 sprite_frames = SubResource("SpriteFrames_dnsif")
-animation = &"tick0"
+animation = &"tick16"
+autoplay = "tick0"
 script = ExtResource("28_jfqx4")
+
+[node name="EndGameExplosion" type="AudioStreamPlayer" parent="Clock" unique_id=2133247788]
+stream = ExtResource("20_wmlxn")
+volume_db = -3.0
 
 [node name="Balle" parent="." unique_id=558025850 instance=ExtResource("5_o5hii")]
 z_index = 5
 position = Vector2(646, 354)
+
+[node name="Time" type="Label" parent="." unique_id=591068793]
+offset_left = 543.0
+offset_top = 268.0
+offset_right = 583.0
+offset_bottom = 291.0
+text = "180"
+horizontal_alignment = 1
+vertical_alignment = 1
+script = ExtResource("22_ax4o3")
+
+[node name="TimerTicking" type="AudioStreamPlayer" parent="Time" unique_id=2102532270]
+stream = ExtResource("23_npno7")
 
 [node name="ScoreBlue" type="Label" parent="." unique_id=11955363]
 offset_left = 763.00006
@@ -1149,10 +1174,9 @@ horizontal_alignment = 1
 script = ExtResource("29_rwbuv")
 
 [node name="ProgressBarRed" type="ProgressBar" parent="." unique_id=575213242]
-offset_left = 25.000002
-offset_top = 32.107014
-offset_right = 681.0366
-offset_bottom = 70.01985
+offset_left = 250.0
+offset_right = 970.0
+offset_bottom = 250.0
 rotation = 1.5707964
 theme_override_styles/fill = SubResource("StyleBoxFlat_jfqx4")
 max_value = 2000.0
@@ -1161,10 +1185,10 @@ show_percentage = false
 script = ExtResource("16_ljpcf")
 
 [node name="ProgressBarBlue" type="ProgressBar" parent="." unique_id=1294379502]
-offset_left = 1255.0
-offset_top = 688.00006
-offset_right = 1910.2515
-offset_bottom = 725.9129
+offset_left = 1030.0
+offset_top = 720.0
+offset_right = 1750.0
+offset_bottom = 970.0
 rotation = -1.5707964
 theme_override_styles/fill = SubResource("StyleBoxFlat_p5r8g")
 max_value = 2000.0
@@ -1172,57 +1196,31 @@ rounded = true
 show_percentage = false
 script = ExtResource("16_ljpcf")
 
-[node name="VacuumButtonRed" type="TextureButton" parent="." unique_id=1870149725 node_paths=PackedStringArray("progressBarRed", "slingshotButtonRed", "vacuum_red_zone")]
-offset_left = 85.0
-offset_top = 249.0
-offset_right = 139.0
-offset_bottom = 303.0
+[node name="VacuumButtonRed" type="TextureButton" parent="." unique_id=1870149725 node_paths=PackedStringArray("progressBarRed", "vacuum_red_zone")]
+offset_left = 63.0
+offset_top = 328.0
+offset_right = 117.0
+offset_bottom = 382.0
 rotation = 1.5707964
 scale = Vector2(0.85, 0.85)
 texture_normal = ExtResource("24_ax4o3")
 texture_disabled = ExtResource("25_npno7")
 script = ExtResource("19_gwtj2")
 progressBarRed = NodePath("../ProgressBarRed")
-slingshotButtonRed = NodePath("../SlingshotButtonRed")
 vacuum_red_zone = NodePath("../VacuumZoneRed")
 
-[node name="SlingshotButtonRed" type="TextureButton" parent="." unique_id=182699997 node_paths=PackedStringArray("progressBarRed", "vacuumButtonRed")]
-offset_left = 85.0
-offset_top = 411.0
-offset_right = 139.0
-offset_bottom = 465.0
-rotation = 1.5707964
-texture_normal = ExtResource("21_evq1a")
-texture_disabled = ExtResource("22_s3dvk")
-script = ExtResource("23_ipnii")
-progressBarRed = NodePath("../ProgressBarRed")
-vacuumButtonRed = NodePath("../VacuumButtonRed")
-
-[node name="VacuumButtonBlue" type="TextureButton" parent="." unique_id=572049284 node_paths=PackedStringArray("progressBarBlue", "slingshotButtonBlue", "vacuum_blue_zone")]
-offset_left = 1192.0
-offset_top = 465.0
-offset_right = 1246.0
-offset_bottom = 519.0
+[node name="VacuumButtonBlue" type="TextureButton" parent="." unique_id=572049284 node_paths=PackedStringArray("progressBarBlue", "vacuum_blue_zone")]
+offset_left = 1213.0
+offset_top = 384.0
+offset_right = 1267.0
+offset_bottom = 438.0
 rotation = -1.5707964
 scale = Vector2(0.85, 0.85)
 texture_normal = ExtResource("24_ax4o3")
 texture_disabled = ExtResource("25_npno7")
 script = ExtResource("23_s3dvk")
 progressBarBlue = NodePath("../ProgressBarBlue")
-slingshotButtonBlue = NodePath("../SlingshotButtonBlue")
 vacuum_blue_zone = NodePath("../VacuumZoneBlue")
-
-[node name="SlingshotButtonBlue" type="TextureButton" parent="." unique_id=322878962 node_paths=PackedStringArray("progressBarBlue", "vacuumButtonBlue")]
-offset_left = 1192.0
-offset_top = 303.0
-offset_right = 1246.0
-offset_bottom = 357.0
-rotation = -1.5707964
-texture_normal = ExtResource("21_evq1a")
-texture_disabled = ExtResource("22_s3dvk")
-script = ExtResource("24_ipnii")
-progressBarBlue = NodePath("../ProgressBarBlue")
-vacuumButtonBlue = NodePath("../VacuumButtonBlue")
 
 [node name="ResultRed" type="AnimatedSprite2D" parent="." unique_id=1267457587]
 position = Vector2(323.00003, 350.00003)
@@ -1231,6 +1229,10 @@ scale = Vector2(5, 5)
 sprite_frames = SubResource("SpriteFrames_rmsmq")
 animation = &"draw"
 script = ExtResource("34_ugljs")
+
+[node name="EndGameShine" type="AudioStreamPlayer" parent="ResultRed" unique_id=618583928]
+stream = ExtResource("39_35s1a")
+bus = &"Sounds"
 
 [node name="ResultBlue" type="AnimatedSprite2D" parent="." unique_id=1725901313]
 position = Vector2(961.99994, 355.99997)
@@ -1248,6 +1250,10 @@ offset_bottom = 606.0
 scale = Vector2(3, 3)
 texture_normal = ExtResource("35_3cu3k")
 script = ExtResource("36_uwlmn")
+
+[node name="sfxCrowdClapping" type="AudioStreamPlayer" parent="ReplayButton" unique_id=437515042]
+stream = ExtResource("42_4aid4")
+bus = &"Sounds"
 
 [node name="QuitButton" type="TextureButton" parent="." unique_id=773632134]
 offset_left = 702.0
@@ -1267,6 +1273,10 @@ position = Vector2(167, 357)
 [node name="vacuum_test_aim_position" type="Marker2D" parent="." unique_id=1271949457]
 position = Vector2(1128, 593)
 
+[node name="musicPlayer" type="AudioStreamPlayer" parent="." unique_id=1178973680]
+stream = ExtResource("44_cfuhj")
+volume_db = -6.0
+bus = &"Music"
 [node name="PlayerTracker" parent="." unique_id=286893190 instance=ExtResource("40_wmlxn")]
 position = Vector2(465, 511)
 
@@ -1288,5 +1298,7 @@ script = ExtResource("99_obstacles")
 [connection signal="animation_finished" from="Clock" to="ResultBlue" method="_on_clock_animation_finished"]
 [connection signal="animation_finished" from="Clock" to="ReplayButton" method="_on_clock_animation_finished"]
 [connection signal="animation_finished" from="Clock" to="QuitButton" method="_on_clock_animation_finished"]
+[connection signal="showEndGameButtons" from="ResultRed" to="ReplayButton" method="_on_result_red_show_end_game_buttons"]
+[connection signal="showEndGameButtons" from="ResultRed" to="QuitButton" method="_on_result_red_show_end_game_buttons"]
 [connection signal="pressed" from="ReplayButton" to="ReplayButton" method="_on_pressed"]
 [connection signal="pressed" from="QuitButton" to="QuitButton" method="_on_pressed"]

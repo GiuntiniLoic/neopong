@@ -1,7 +1,10 @@
 extends Node3D
+class_name VRArena
 ## Manages the 3D VR arena connection and spawns:
 ## - 1 local VRPlayerInstance for this headset (server assigns id + team)
 ## - 1 ServerPlayerInstance for the opposing VR player (driven by server inputs)
+## In spectator mode (spectator screen, see res://spectator/), there is no local player:
+## both VR players are ServerPlayerInstances, and the spectator cameras follow them.
 
 const VR_PLAYER_SCENE: PackedScene = preload("res://3D/player/VR/vr_player_instance.tscn")
 const SERVER_PLAYER_SCENE: PackedScene = preload("res://3D/player/server/server_player_instance.tscn")
@@ -12,6 +15,9 @@ const BLUE_SPAWN_NORM := Vector2(0.92, 0.5)
 const RED_SPAWN_NORM := Vector2(0.08, 0.5)
 const SPAWN_HEIGHT: float = 0.2
 
+## True on the spectator screen: no local VR player, both players are remote.
+@export var spectator_mode: bool = false
+
 @onready var board_mapping: BoardMapping = $BoardMapping
 
 var _local_player: VRPlayerInstance = null
@@ -21,6 +27,15 @@ var _remote_projectiles: Dictionary = {}  # projectile_id (int) -> RemoteSlingsh
 
 func _ready() -> void:
 	Network.message_received.connect(_on_network_message)
+
+	if spectator_mode:
+		# Registered before the connection opens; the server then announces the
+		# VR players already connected (client_joined)
+		if Network.role != "spectator":
+			Network.register("spectator")
+		for remote_id in Network.vr_players:
+			_spawn_remote_player(int(remote_id), str(Network.vr_players[remote_id]))
+		return
 
 	if Network.registered:
 		# Arrived from the waiting room already connected and registered.
@@ -35,7 +50,8 @@ func _ready() -> void:
 func _on_network_message(type: String, data: Dictionary) -> void:
 	match type:
 		"hello_ack":
-			_spawn_local_player(Network.client_id, Network.team)
+			if not spectator_mode:
+				_spawn_local_player(Network.client_id, Network.team)
 		"client_joined":
 			if data.get("role") == "vr":
 				var remote_id: int = int(data.get("id", -1))
@@ -69,6 +85,25 @@ func _spawn_local_player(id: int, team: String) -> void:
 	add_child(_local_player)
 	_place_at_team_camp(_local_player, team)
 	_local_player.configure(id, Network.server_url, team, board_mapping)
+
+
+## The body of the VR player of `team` (for the spectator cameras), or null if that
+## player is not connected.
+func get_player_body(team: String) -> Node3D:
+	for remote in _remote_players.values():
+		if is_instance_valid(remote) and remote.team == team:
+			return remote.puppet_player
+	if _local_player != null and Network.team == team:
+		return _local_player.puppet_player
+	return null
+
+
+## Where the VR player of `team` starts: its camp, on the floor.
+func get_camp_position(team: String) -> Vector3:
+	var norm: Vector2 = BLUE_SPAWN_NORM if team == "blue" else RED_SPAWN_NORM
+	if board_mapping != null:
+		return board_mapping.board_to_world(norm.x, norm.y)
+	return Vector3(0.0, 0.0, -10.0 if team == "red" else -118.0)
 
 
 func _spawn_remote_player(id: int, team: String) -> void:

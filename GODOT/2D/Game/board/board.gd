@@ -5,6 +5,9 @@ signal test_mode_activated
 
 signal match_started
 
+## Emitted when a team activates its slingshot (X button on its headset)
+signal slingshot_activated(team: String)
+
 # Total duration of a game, in seconds (3 minutes by default)
 @export var game_duration: float = 180.0
 var milestone = 0.0
@@ -13,9 +16,11 @@ var step = 0.0
 @onready var ball: Ball = $Balle
 @onready var ux: ScoreBoard = $Ux
 @onready var clock: AnimatedSprite2D = $Clock
+@onready var time: Label = $Time
 @onready var countdown: Countdown = $CanvasLayer/Countdown
-@onready var progress_bar_red: ProgressBar = $ProgressBarRed
-@onready var progress_bar_blue: ProgressBar = $ProgressBarBlue
+@onready var music_player: AudioStreamPlayer = $musicPlayer
+@onready var progress_bar_red: PowerBar = $ProgressBarRed
+@onready var progress_bar_blue: PowerBar = $ProgressBarBlue
 
 const SLINGSHOT_PROJECTILE = preload("uid://v0s1jbtupl54")
 
@@ -27,14 +32,18 @@ var test_powerbtn_first_already:bool = false
 var test_powerbtn_second_already:bool = false
 var test_projectile_already_shot: bool = false
 var test_vacuum_already_spawned: bool = false
+var test_slingshot_already_activated: bool = false
 
 @onready var rebondisseur_zone_bleu: RebondisseurZone = $RebondisseurZoneBleu
 @onready var rebondisseur_zone_rouge: RebondisseurZone = $RebondisseurZoneRouge
 
 @onready var vacuum_button_red: TextureButton = $VacuumButtonRed
-@onready var slingshot_button_red: TextureButton = $SlingshotButtonRed
 @onready var vacuum_button_blue: TextureButton = $VacuumButtonBlue
-@onready var slingshot_button_blue: TextureButton = $SlingshotButtonBlue
+
+# team -> node, filled in _ready()
+var progress_bars: Dictionary = {}
+var slingshot_zones: Dictionary = {}
+var vacuum_buttons: Dictionary = {}
 
 var game_timer: Timer
 var is_game_over: bool = false
@@ -67,6 +76,10 @@ func update_previews() -> void:
 	slingshot.set_placement_previews_visible(test_mode and current_phase == 2)
 		
 func _ready() -> void:
+	progress_bars = {"blue": progress_bar_blue, "red": progress_bar_red}
+	slingshot_zones = {"blue": $SlingshotBlue, "red": $SlingshotRed}
+	vacuum_buttons = {"blue": vacuum_button_blue, "red": vacuum_button_red}
+
 	if test_mode:
 		test_mode_activated.emit()
 		clock.turn_invisible()
@@ -74,15 +87,12 @@ func _ready() -> void:
 	game_timer = Timer.new()
 	game_timer.one_shot = true
 	game_timer.wait_time = game_duration
-	step = game_duration/16
-	milestone = game_duration-step
+	milestone = game_duration-1
 	game_timer.timeout.connect(_on_game_timer_timeout)
 	game_timer.timeout.connect(progress_bar_blue.on_game_over)
 	game_timer.timeout.connect(progress_bar_red.on_game_over)
 	game_timer.timeout.connect(vacuum_button_blue.on_game_over)
 	game_timer.timeout.connect(vacuum_button_red.on_game_over)
-	game_timer.timeout.connect(slingshot_button_blue.on_game_over)
-	game_timer.timeout.connect(slingshot_button_red.on_game_over)
 	add_child(game_timer)
 
 	# The timer only starts when the ball is launched for the first time
@@ -109,12 +119,8 @@ func _setup_online() -> void:
 	table_sync.bouncers = {"blue": rebondisseur_zone_bleu, "red": rebondisseur_zone_rouge}
 	table_sync.gauges = {"blue": progress_bar_blue, "red": progress_bar_red}
 	add_child(table_sync)
-	# Online, the headsets activate the slingshot (X button): the slingshot table button is display only.
-	# The vacuum button now triggers a VR speed boost and is pressed on the 2D table.
-	slingshot_button_blue.touch_activation_enabled = false
-	slingshot_button_red.touch_activation_enabled = false
-	table_sync.watch_power_button(slingshot_button_blue, "blue", "slingshot")
-	table_sync.watch_power_button(slingshot_button_red, "red", "slingshot")
+	# Online, the headsets activate the slingshot (X button): there is no table button for it anymore.
+	slingshot_activated.connect(func(team: String): table_sync.send_power_activate(team, "slingshot"))
 	table_sync.watch_power_button(vacuum_button_blue, "blue", "boost")
 	table_sync.watch_power_button(vacuum_button_red, "red", "boost")
 
@@ -150,17 +156,32 @@ func _on_network_message(type: String, data: Dictionary) -> void:
 		"xr_input":
 			_on_xr_input(data)
 
+
 ## Online: left-hand buttons on a headset activate a power of its team.
-## X (ax_button) = slingshot. (Boost is activated on the 2D table.)
+## X (ax_button) = slingshot. (The boost is activated on the 2D table.)
 func _on_xr_input(data: Dictionary) -> void:
 	if data.get("hand") != "left" or data.get("type") != "pressed":
 		return
-	var power_buttons := {
-		"ax_button": {"blue": slingshot_button_blue, "red": slingshot_button_red},
-	}
-	var button = power_buttons.get(data.get("input"), {}).get(data.get("team", ""))
-	if button != null:
-		button.activate_power()
+	if data.get("input") == "ax_button":
+		activate_slingshot(str(data.get("team", "")))
+
+
+## Activates the slingshot of a team if its gauge is at least half full
+## (same rules as the old table button: not during the vacuum boost).
+func activate_slingshot(team: String) -> void:
+	if is_game_over or not progress_bars.has(team):
+		return
+	var bar: PowerBar = progress_bars[team]
+	if not bar.isHalfFull or bar.isDepleting:
+		return
+	bar.value -= bar.max_value / 2
+	bar.isHalfFull = false
+	bar.isFull = false
+	# The vacuum must be recharged to full again
+	vacuum_buttons[team].disabled = true
+	slingshot_zones[team].activate()
+	slingshot_activated.emit(team)
+
 			
 func _apply_game_state(data: Dictionary) -> void:
 	server_time_left = float(data.get("time_left", game_duration))
@@ -189,7 +210,6 @@ func _apply_game_state(data: Dictionary) -> void:
 				progress_bar_blue.gameStarted = true
 				progress_bar_red.gameStarted = true
 			ball.launch()
-			clock.play()
 		"finished":
 			if previous == "":
 				# The previous match is over: start a new one
@@ -200,8 +220,7 @@ func _apply_game_state(data: Dictionary) -> void:
 
 func _start_match(duration: float) -> void:
 	game_duration = duration
-	step = game_duration / 16
-	milestone = game_duration - step
+	milestone = game_duration - 1
 	match_started.emit()
 
 
@@ -214,16 +233,22 @@ func _send_ready(team: String, ready: bool) -> void:
 
 
 func _process(_delta: float) -> void:
+	# The zone glows while the slingshot of its team is armed
+	for team in progress_bars:
+		progress_bars[team].slingshot_active = slingshot_zones[team].active
+
 	# The clock follows the local timer in demo mode, the server's timer otherwise
 	var running := server_phase == "playing" if online else not game_timer.is_stopped()
 	var time_left := server_time_left if online else game_timer.time_left
 	if running and not is_game_over:
 		if(time_left <= milestone):
-			clock.update_timer()
-			milestone -= step
-	  
+			time.goDown()
+			milestone -= 1
+		if(time_left <= 60.0):
+			music_player.pitch_scale = 1.10
 	if test_mode:
 		handle_test_script()
+	
 	
 	if Input.is_action_just_pressed("ui_accept") and test_mode:
 		current_phase += 1
@@ -237,12 +262,12 @@ func _on_ball_first_launched() -> void:
 	if game_timer.is_stopped() and not is_game_over:
 		if not test_mode:
 			game_timer.start()
-			clock.play()
 
 
 func _on_game_timer_timeout() -> void:
 	is_game_over = true
 	clock.update_timer()
+	time.goDown()
 
 	# Stops the ball and forbids any new launch
 	ball.end_game()
@@ -255,6 +280,7 @@ func _on_game_timer_timeout() -> void:
 	# Removes the slingshot projectiles still in play
 	for projectile in get_tree().get_nodes_in_group("projectile"):
 		projectile.queue_free()
+	music_player.stop()
 
 	ux.show_game_over()
 
@@ -289,12 +315,11 @@ func _on_countdown_finished():
 		ball.launch(Vector2.LEFT)
 	else:
 		ball.launch()
+		music_player.play()
 
-func test_disable_buttons()->void:
+func test_disable_buttons() -> void:
 	vacuum_button_blue.disabled = true
 	vacuum_button_red.disabled = true
-	slingshot_button_blue.disabled = true
-	slingshot_button_red.disabled = true
 
 func handle_test_script():
 	# Depending on test match progress, different behaviour
@@ -322,7 +347,10 @@ func handle_test_script():
 			# Empty other bar
 			progress_bar_blue.value = 0
 			
-			slingshot_button_red.disabled = false
+			# No VR headset in the demo: the slingshot is activated automatically once
+			if not test_slingshot_already_activated and progress_bar_red.isHalfFull:
+				test_slingshot_already_activated = true
+				activate_slingshot("red")
 			
 		3: # Attaque surprise slingshot!
 			if !test_projectile_already_shot :
@@ -373,4 +401,3 @@ func handle_test_script():
 			
 		6: # Back to main menu
 			get_tree().change_scene_to_file("uid://c5lrq8r70leva")
-	

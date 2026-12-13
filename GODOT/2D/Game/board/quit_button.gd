@@ -12,10 +12,10 @@ func _process(delta: float) -> void:
 	pass
 
 
-func _on_clock_animation_finished() -> void:
-	disabled = false
-	visible = true
-
-
 func _on_pressed() -> void:
 	get_tree().change_scene_to_file.call_deferred("uid://c5lrq8r70leva")
+
+
+func _on_result_red_show_end_game_buttons() -> void:
+	disabled = false
+	visible = true

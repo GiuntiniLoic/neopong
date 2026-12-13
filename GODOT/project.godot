@@ -15,6 +15,11 @@ run/main_scene="uid://c5lrq8r70leva"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 run/main_scene.vr="uid://coerdjqxvfpke"
+run/main_scene.spectator="res://spectator/spectator_screen.tscn"
+
+[audio]
+
+buses/default_bus_layout="uid://d3kic4vrfsenf"
 
 [autoload]
 
@@ -54,3 +59,5 @@ textures/vram_compression/import_etc2_astc=true
 
 openxr/enabled=true
 shaders/enabled=true
+openxr/enabled.spectator=false
+openxr/enabled.table=false

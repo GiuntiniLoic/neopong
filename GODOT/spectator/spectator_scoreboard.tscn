@@ -1,0 +1,63 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://spectator/spectator_scoreboard.gd" id="1_script"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_board"]
+bg_color = Color(0.03, 0.03, 0.08, 0.75)
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+content_margin_left = 28.0
+content_margin_top = 6.0
+content_margin_right = 28.0
+content_margin_bottom = 10.0
+
+[node name="SpectatorScoreboard" type="PanelContainer" unique_id=1689270313]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -200.0
+offset_right = 200.0
+offset_bottom = 100.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_board")
+script = ExtResource("1_script")
+
+[node name="Content" type="HBoxContainer" parent="." unique_id=1418356061]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 28
+alignment = 1
+
+[node name="RedScore" type="Label" parent="Content" unique_id=1106720540]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.35, 0.35, 1)
+theme_override_font_sizes/font_size = 56
+text = "0"
+vertical_alignment = 1
+
+[node name="Middle" type="VBoxContainer" parent="Content" unique_id=1938813404]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+alignment = 1
+
+[node name="Timer" type="Label" parent="Content/Middle" unique_id=1593466427]
+layout_mode = 2
+theme_override_font_sizes/font_size = 44
+text = "3:00"
+horizontal_alignment = 1
+
+[node name="Phase" type="Label" parent="Content/Middle" unique_id=1219840133]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
+theme_override_font_sizes/font_size = 18
+text = "WAITING FOR PLAYERS"
+horizontal_alignment = 1
+
+[node name="BlueScore" type="Label" parent="Content" unique_id=1665000941]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.35, 0.55, 1, 1)
+theme_override_font_sizes/font_size = 56
+text = "0"
+vertical_alignment = 1

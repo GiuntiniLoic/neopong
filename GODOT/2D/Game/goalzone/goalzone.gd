@@ -14,6 +14,7 @@ const TEAM_COLORS := {
 }
 
 @onready var dynamic_collision_shape: CollisionPolygon2D = $DynamicCollisionShape
+@onready var sfx_goal_scored: AudioStreamPlayer = $sfxGoalScored
 
 # Équipe associée à cette zone (réglable dans l'Inspecteur).
 # Si le nom du node ou de son parent contient "bleu" / "rouge", l'équipe est déduite automatiquement.
@@ -71,6 +72,7 @@ func _on_body_entered(body: Node2D) -> void:
 	if body.is_in_group("balle"):
 		# The ScoreBoard (ux.gd) counts the point, or sends it to the server when online
 		goal_scored.emit(team)
+		sfx_goal_scored.play()
 		body.needs_reset = true
 		return
 	# Check if the object entering the goal is the slingshot projectile
