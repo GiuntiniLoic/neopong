@@ -10,6 +10,8 @@ signal players_ready(ready:bool)
 var pre_match:bool = true
 
 const COLOR_ACTIVE := Color.GREEN
+const COLOR_EXTENDED := Color.YELLOW
+const COLOR_LONG := Color.ORANGE_RED
 const COLOR_BROKEN := Color.RED
 
 var line_broken: bool = false
@@ -197,7 +199,12 @@ func _update_visual_line(delta: float) -> void:
 		var p1: Vector2 = get_position_from_touch_number(1)
 		var p2: Vector2 = get_position_from_touch_number(2)
 		line2d.visible = true
-		line2d.default_color = COLOR_ACTIVE
+		if(p1.distance_to(p2) < 175):
+			line2d.default_color = COLOR_ACTIVE
+		elif(p1.distance_to(p2) < 230):
+			line2d.default_color = COLOR_EXTENDED
+		else:
+			line2d.default_color = COLOR_LONG
 		line2d.modulate.a = 1.0
 		line2d.points = [
 			line2d.to_local(p1),
