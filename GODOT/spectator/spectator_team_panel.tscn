@@ -1,0 +1,99 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://spectator/spectator_team_panel.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://spectator/spectator_inventory_slot.tscn" id="2_slot"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_inventory"]
+bg_color = Color(0.03, 0.03, 0.08, 0.65)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 12.0
+
+[node name="SpectatorTeamPanel" type="Control" unique_id=1437960238]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_script")
+
+[node name="Waiting" type="ColorRect" parent="." unique_id=1093326785]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0.55)
+
+[node name="Label" type="Label" parent="Waiting" unique_id=1729650361]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 34
+text = "Waiting for the player..."
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="TeamLabel" type="Label" parent="." unique_id=1907456522]
+layout_mode = 1
+offset_left = 24.0
+offset_top = 16.0
+offset_right = 164.0
+offset_bottom = 77.0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 10
+theme_override_font_sizes/font_size = 44
+text = "TEAM"
+
+[node name="Inventory" type="PanelContainer" parent="." unique_id=1259883641]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -90.0
+offset_top = -128.0
+offset_right = 90.0
+offset_bottom = -20.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_inventory")
+
+[node name="Content" type="VBoxContainer" parent="Inventory" unique_id=1520496806]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="Inventory/Content" unique_id=1314700418]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "OBSTACLES"
+horizontal_alignment = 1
+
+[node name="Slots" type="HBoxContainer" parent="Inventory/Content" unique_id=1862500734]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="Slot1" parent="Inventory/Content/Slots" unique_id=1355128462 instance=ExtResource("2_slot")]
+layout_mode = 2
+
+[node name="Slot2" parent="Inventory/Content/Slots" unique_id=1986263791 instance=ExtResource("2_slot")]
+layout_mode = 2

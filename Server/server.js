@@ -130,11 +130,15 @@ function sendTo(filter, type, data = {}) {
 const broadcast = (type, data) => sendTo(() => true, type, data);
 const toRole = (role) => (c) => c.role === role;
 
+// Spectator screens (role "spectator", GODOT/spectator/) show the VR side: they receive
+// everything the headsets receive, but cannot send anything that changes the game.
+const isViewer = (c) => c.role === 'vr' || c.role === 'spectator';
+
 function targetFilter(target, sender) {
     switch (target) {
-        case 'vr':       return (c) => c.role === 'vr';
+        case 'vr':       return isViewer;
         case 'table':    return (c) => c.role === 'table';
-        case 'other_vr': return (c) => c.role === 'vr' && c !== sender;
+        case 'other_vr': return (c) => (c.role === 'vr' && c !== sender) || c.role === 'spectator';
         case 'others':   return (c) => c.role && c !== sender;
     }
 }
@@ -341,7 +345,7 @@ function spawnItem(kind) {
     if (!pos) return false;
     const item = { id: nextItemId++, kind, x: +pos.x.toFixed(3), y: +pos.y.toFixed(3) };
     items.set(item.id, item);
-    sendTo(toRole('vr'), 'item_spawned', item);
+    sendTo(isViewer, 'item_spawned', item);
     console.log(`Spawned ${kind} #${item.id} at (${item.x}, ${item.y})`);
     return true;
 }
@@ -387,9 +391,9 @@ setInterval(() => {
 // Messages handled by the server itself
 // ---------------------------------------------------------------------------
 const HANDLERS = {
-    /** First message of every client: { role: 'table' | 'vr', team?: 'blue' | 'red', token?: string } */
+    /** First message of every client: { role: 'table' | 'vr' | 'spectator', token?: string } */
     hello(socket, { role, token }) {
-        if (role !== 'table' && role !== 'vr') {
+        if (role !== 'table' && role !== 'vr' && role !== 'spectator') {
             return send(socket, 'error', { message: `Unknown role '${role}'` });
         }
 
@@ -441,7 +445,7 @@ const HANDLERS = {
         send(socket, 'hello_ack', { id: socket.id, role, team: socket.team });
         // Catch-up so a client joining mid-game is in sync
         send(socket, 'game_state', gameStateMessage());
-        if (role === 'vr') {
+        if (role === 'vr' || role === 'spectator') {
             for (const item of items.values()) send(socket, 'item_spawned', item);
         }
         sendStoredState(socket);
@@ -685,7 +689,7 @@ const COMMANDS = {
         if (a === 'demo') return startBallDemo();
         const x = Number(a), y = Number(b);
         if (Number.isNaN(x) || Number.isNaN(y)) return console.log('Usage: ball <x> <y> (0..1) or ball demo');
-        sendTo(toRole('vr'), 'ball_state', { x, y, vx: 0, vy: 0 });
+        sendTo(isViewer, 'ball_state', { x, y, vx: 0, vy: 0 });
         console.log(`Ball placed at (${x}, ${y})`);
     },
     /** box: spawns an item box now (any phase, ignores the timer), to test in VR. */
@@ -758,10 +762,10 @@ function startBallDemo() {
         x += vx / RATE_HZ; y += vy / RATE_HZ;
         if (x < 0 || x > 1) { vx = -vx; x = Math.min(1, Math.max(0, x)); }
         if (y < 0 || y > 1) { vy = -vy; y = Math.min(1, Math.max(0, y)); }
-        sendTo(toRole('vr'), 'ball_state', { x, y, vx, vy });
+        sendTo(isViewer, 'ball_state', { x, y, vx, vy });
         if (++ticks >= RATE_HZ * DURATION_S) {
             clearInterval(timer);
-            sendTo(toRole('vr'), 'ball_state', { x: 0.5, y: 0.5, vx: 0, vy: 0 });
+            sendTo(isViewer, 'ball_state', { x: 0.5, y: 0.5, vx: 0, vy: 0 });
             console.log('Ball demo finished');
         }
     }, 1000 / RATE_HZ);

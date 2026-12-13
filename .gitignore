@@ -8,6 +8,8 @@ GODOT/android/
 *.apk
 *.apk.idsig
 *.aab
+*.exe
+*.pck
 
 # Node.js
 node_modules/
