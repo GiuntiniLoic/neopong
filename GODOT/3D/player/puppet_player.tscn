@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://bi2wx8uvo8kvp" path="res://3D/player/puppet_player.gd" id="1_5k8u6"]
 [ext_resource type="Script" uid="uid://dptkgljcoltu2" path="res://3D/game/hurtbox.gd" id="2_acbrl"]
+[ext_resource type="AudioStream" uid="uid://q8cwhfveew03" path="res://common/assets/sounds/bonk-1_Rjyz2Pd.mp3" id="3_xxf3h"]
 
 [sub_resource type="Animation" id="Animation_4yvgt"]
 length = 0.001
@@ -825,6 +826,11 @@ bind/20/pose = Transform3D(-0.95512927, -2.271136e-05, -0.29618934, -0.29618523,
 radius = 0.3
 height = 1.8
 
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_acbrl"]
+random_pitch = 1.122462
+streams_count = 1
+stream_0/stream = ExtResource("3_xxf3h")
+
 [node name="PuppetPlayer" type="CharacterBody3D" unique_id=2112230451]
 collision_layer = 2
 script = ExtResource("1_5k8u6")
@@ -1039,5 +1045,9 @@ metadata/_custom_type_script = "uid://dptkgljcoltu2"
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Hurtbox" unique_id=1466342112]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.89685774, 0)
 shape = SubResource("CapsuleShape3D_xxf3h")
+
+[node name="BonkSound" type="AudioStreamPlayer3D" parent="." unique_id=175504782]
+stream = SubResource("AudioStreamRandomizer_acbrl")
+max_polyphony = 2
 
 [connection signal="hit" from="Hurtbox" to="." method="_on_hurtbox_hit"]

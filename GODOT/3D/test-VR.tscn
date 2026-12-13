@@ -6,11 +6,21 @@
 [ext_resource type="PackedScene" uid="uid://cts4hwqk6nngi" path="res://3D/game/ball/remote_ball.tscn" id="5_w71tp"]
 [ext_resource type="Script" uid="uid://c63xedkdjtehd" path="res://3D/test_vr_arena.gd" id="7_arena"]
 [ext_resource type="PackedScene" uid="uid://d27ebraycfd13" path="res://3D/Assets/rebondisseur_vr.tscn" id="8_eghe6"]
-[ext_resource type="Script" path="res://3D/items/board_items.gd" id="8_items"]
-[ext_resource type="Script" path="res://3D/obstacles/board_obstacles.gd" id="9_obstacles"]
+[ext_resource type="Script" uid="uid://clkeass3xu4ag" path="res://3D/items/board_items.gd" id="8_items"]
+[ext_resource type="Script" uid="uid://bqrysx2tb7rp5" path="res://3D/obstacles/board_obstacles.gd" id="9_obstacles"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_1xdq2"]
+size = Vector3(2.238, 10, 2)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6ivru"]
 albedo_texture = ExtResource("2_lbaqn")
+
+[sub_resource type="Environment" id="Environment_vr_test"]
+background_mode = 1
+background_color = Color(0.08, 0.1, 0.14, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.75, 0.8, 0.9, 1)
+ambient_light_energy = 0.6
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5wdvn"]
 transparency = 1
@@ -26,14 +36,42 @@ script = ExtResource("7_arena")
 [node name="wall_flat4" parent="." unique_id=1400463355 instance=ExtResource("2_b63tf")]
 transform = Transform3D(-1, 0, 7.86805e-06, 0, 1, 0, -8.742278e-08, 0, -90, 36, 2, -63)
 
+[node name="StaticBody3D" type="StaticBody3D" parent="wall_flat4" unique_id=1189185645]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="wall_flat4/StaticBody3D" unique_id=1815078940]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.083423615, -0.17308724, 0)
+shape = SubResource("BoxShape3D_1xdq2")
+debug_color = Color(0, 0.6336442, 0.43453133, 0.6039216)
+
 [node name="wall_flat3" parent="." unique_id=1690026165 instance=ExtResource("2_b63tf")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 90, -36, 2, -63)
+
+[node name="StaticBody3D" type="StaticBody3D" parent="wall_flat3" unique_id=1266543595]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="wall_flat3/StaticBody3D" unique_id=67905713]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.083423615, -0.17308724, 0)
+shape = SubResource("BoxShape3D_1xdq2")
+debug_color = Color(0, 0.6336442, 0.43453133, 0.6039216)
 
 [node name="wall_flat2" parent="." unique_id=1269560556 instance=ExtResource("2_b63tf")]
 transform = Transform3D(-4.371139e-08, 0, -45, 0, 1, 0, 1, 0, -1.9670124e-06, 0, 2, -128.21)
 
+[node name="StaticBody3D" type="StaticBody3D" parent="wall_flat2" unique_id=842459583]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="wall_flat2/StaticBody3D" unique_id=1107588482]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.083423615, -0.17308724, 0)
+shape = SubResource("BoxShape3D_1xdq2")
+debug_color = Color(0, 0.6336442, 0.43453133, 0.6039216)
+
 [node name="wall_flat" parent="." unique_id=1330570643 instance=ExtResource("2_b63tf")]
 transform = Transform3D(-4.371139e-08, 0, 45, 0, 1, 0, -1, 0, -1.9670124e-06, 0, 2, 0.1844635)
+
+[node name="StaticBody3D" type="StaticBody3D" parent="wall_flat" unique_id=1684691292]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="wall_flat/StaticBody3D" unique_id=1770137305]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.083423615, -0.17308724, 0)
+shape = SubResource("BoxShape3D_1xdq2")
+debug_color = Color(0, 0.6336442, 0.43453133, 0.6039216)
 
 [node name="CSGBox3D" type="CSGBox3D" parent="." unique_id=1916954608]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -64)
@@ -43,6 +81,31 @@ material = SubResource("StandardMaterial3D_6ivru")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1379907709]
 transform = Transform3D(1, 0, 0, 0, 0.7518708, 0.65931046, 0, -0.65931046, 0.7518708, 0, 20, -64)
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=2049182731]
+environment = SubResource("Environment_vr_test")
+
+[node name="WallLights" type="Node3D" parent="." unique_id=2049182732]
+
+[node name="WallLightEast" type="OmniLight3D" parent="WallLights" unique_id=2049182733]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 6, -64)
+light_energy = 2.0
+omni_range = 45.0
+
+[node name="WallLightWest" type="OmniLight3D" parent="WallLights" unique_id=2049182734]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 6, -64)
+light_energy = 2.0
+omni_range = 45.0
+
+[node name="WallLightNorth" type="OmniLight3D" parent="WallLights" unique_id=2049182735]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6, -124)
+light_energy = 2.0
+omni_range = 45.0
+
+[node name="WallLightSouth" type="OmniLight3D" parent="WallLights" unique_id=2049182736]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6, -4)
+light_energy = 2.0
+omni_range = 45.0
 
 [node name="BoardMapping" type="Node" parent="." unique_id=885106833 node_paths=PackedStringArray("board_floor")]
 script = ExtResource("5_mapping")
@@ -69,6 +132,7 @@ mapping = NodePath("../BoardMapping")
 [node name="RebondisseurRed" parent="." unique_id=1758384500 node_paths=PackedStringArray("mapping") instance=ExtResource("8_eghe6")]
 mapping = NodePath("../BoardMapping")
 team = "red"
+
 [node name="BoardItems" type="Node3D" parent="." unique_id=1520846379 node_paths=PackedStringArray("mapping")]
 script = ExtResource("8_items")
 mapping = NodePath("../BoardMapping")

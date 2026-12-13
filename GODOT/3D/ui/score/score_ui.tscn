@@ -1,0 +1,24 @@
+[gd_scene format=3 uid="uid://bycpgbnggyr3r"]
+
+[ext_resource type="Script" uid="uid://bf3pnqw8x0cic" path="res://3D/ui/score/score_ui.gd" id="1_score_script"]
+[ext_resource type="AudioStream" uid="uid://dx6vlv52imhuc" path="res://common/assets/sounds/rocket-league-goal-sound.mp3" id="2_4od4k"]
+
+[node name="ScoreUi" type="Node3D" unique_id=1796904591]
+script = ExtResource("1_score_script")
+
+[node name="OwnTeamScore" type="Label3D" parent="." unique_id=1691628068]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1, 0, 0)
+pixel_size = 0.0025
+text = "XX"
+
+[node name="Separator" type="Label3D" parent="." unique_id=2068088205]
+pixel_size = 0.0025
+text = "-"
+
+[node name="OpposingTeamScore" type="Label3D" parent="." unique_id=1481789254]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, 0, 0)
+pixel_size = 0.0025
+text = "XX"
+
+[node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="." unique_id=2083951749]
+stream = ExtResource("2_4od4k")

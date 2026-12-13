@@ -1,0 +1,29 @@
+[gd_scene format=3 uid="uid://c8r5m2n4lap7q"]
+
+[ext_resource type="Script" path="res://3D/game/slingshot/remote_slingshot_projectile.gd" id="1_rproj"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_proj"]
+albedo_color = Color(1, 0.35, 0.1, 1)
+emission_enabled = true
+emission = Color(1, 0.3, 0.05, 1)
+emission_energy_multiplier = 1.5
+
+[sub_resource type="SphereMesh" id="SphereMesh_proj"]
+radius = 1.2
+height = 2.4
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_proj"]
+radius = 1.2
+
+[node name="RemoteSlingshotProjectile" type="Area3D"]
+collision_layer = 3
+collision_mask = 3
+script = ExtResource("1_rproj")
+power = 30.0
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="."]
+material_override = SubResource("StandardMaterial3D_proj")
+mesh = SubResource("SphereMesh_proj")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("SphereShape3D_proj")

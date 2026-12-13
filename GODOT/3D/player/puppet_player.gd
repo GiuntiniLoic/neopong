@@ -29,6 +29,7 @@ var _boost_time_left: float = 0.0
 @onready var left_arm_ik: TwoBoneIK3D = $Skeleton3D/LeftArmIK
 @onready var right_arm_ik: TwoBoneIK3D = $Skeleton3D/RightArmIK
 
+@onready var bonk_sound: AudioStreamPlayer3D = $BonkSound
 
 
 
@@ -122,5 +123,7 @@ func _on_hurtbox_hit(direction: Vector3, power: float, _hitbox_pos: Vector3) -> 
 
 	velocity = launch_dir * power
 	velocity.y += upward_force
+	
+	bonk_sound.play()
 	
 	
