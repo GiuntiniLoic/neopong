@@ -2,6 +2,7 @@ import { WebSocketServer, WebSocket } from 'ws';
 import os from 'os';
 import readline from 'readline';
 import dgram from 'dgram';
+import { createDemo } from './demo.js';
 
 // ---------------------------------------------------------------------------
 // Configuration
@@ -178,6 +179,7 @@ function setPhase(phase, durationS = 0) {
         clearObstacles();
     }
     broadcastGameState();
+    demo.onEvent('phase', { phase });
 }
 
 function clearStoredState() {
@@ -263,6 +265,7 @@ function createObstacle(team, kind, pos) {
     placedObstacles.set(obstacle.id, obstacle);
     broadcast('obstacle_placed', obstacleMessage(obstacle));
     console.log(`${team} placed obstacle #${obstacle.id} at (${pos.x}, ${pos.y})`);
+    demo.onEvent('obstacle_placed', {}, team);
     return obstacle;
 }
 
@@ -300,7 +303,17 @@ function addToInventory(team, obstacle) {
     return true;
 }
 
-function resetGame() {
+/** New match: empty inventories, then the countdown. */
+function startCountdown() {
+    if (game.phase !== 'lobby') return;
+    emptyInventories();
+    for (const team of TEAMS) broadcastInventory(team);
+    setPhase('countdown', COUNTDOWN_S);
+}
+
+/** keepDemo: true when the demo itself resets the game to start (see demo.js). */
+function resetGame(keepDemo = false) {
+    if (!keepDemo) demo.stop();
     clearStoredState();
     emptyInventories();
     for (const team of TEAMS) broadcastInventory(team);
@@ -350,11 +363,17 @@ function spawnItem(kind) {
     if (countItems(kind) >= ITEM_RULES[kind].max) return false;
     const pos = findSpawnPosition();
     if (!pos) return false;
+    placeItem(kind, pos);
+    return true;
+}
+
+/** Puts an item at a given board position (no limit, no spacing check: used by the demo). */
+function placeItem(kind, pos) {
     const item = { id: nextItemId++, kind, x: +pos.x.toFixed(3), y: +pos.y.toFixed(3) };
     items.set(item.id, item);
     sendTo(isViewer, 'item_spawned', item);
     console.log(`Spawned ${kind} #${item.id} at (${item.x}, ${item.y})`);
-    return true;
+    return item;
 }
 
 const nextSpawnAt = {};   // kind -> timestamp of its next spawn attempt
@@ -373,11 +392,34 @@ function updateSpawns(now) {
 
 // Main loop: phase transitions, periodic game_state, item spawning
 let lastStateBroadcast = 0;
+// Guided demo (demo.js): gets the game's helpers it needs
+const demo = createDemo({
+    clients: () => server.clients,
+    stored,
+    inventories,
+    broadcast,
+    sendTo,
+    toRole,
+    resetGame,
+    startCountdown,
+    setPhase,
+    placeItem,
+    addToInventory,
+    setXp: (team, value) => sendTo(toRole('table'), 'demo_set_xp', { team, value }),
+    clampToField: (pos) => ({
+        x: Math.min(SPAWN_AREA.maxX, Math.max(SPAWN_AREA.minX, pos.x)),
+        y: Math.min(SPAWN_AREA.maxY, Math.max(SPAWN_AREA.minY, pos.y)),
+    }),
+    obstacleKind: OBSTACLE_KINDS[0],
+});
+
 setInterval(() => {
     const now = Date.now();
     if (game.phase === 'countdown' && now >= game.endsAt) {
         setPhase('playing', GAME_DURATION_S);
         scheduleFirstSpawns(now);
+    } else if (game.phase === 'playing' && demo.isActive()) {
+        game.endsAt = now + GAME_DURATION_S * 1000;   // demo: the timer is frozen
     } else if (game.phase === 'playing' && now >= game.endsAt) {
         setPhase('finished');
     }
@@ -388,10 +430,11 @@ setInterval(() => {
         broadcastGameState();
     }
 
-    if (game.phase === 'playing') {
-        updateSpawns(now);
+    if (game.phase === 'playing' && !demo.isActive()) {
+        updateSpawns(now);   // during the demo, the steps place the items themselves
     }
     expireObstacles(now);
+    demo.tick(now);
 }, 100);
 
 // ---------------------------------------------------------------------------
@@ -456,6 +499,7 @@ const HANDLERS = {
             for (const item of items.values()) send(socket, 'item_spawned', item);
         }
         sendStoredState(socket);
+        demo.catchUp((type, data) => send(socket, type, data));
         for (const team of TEAMS) send(socket, 'inventory', inventoryMessage(team));
 
         // Notify the new client about already-connected VR players, and vice versa
@@ -478,9 +522,7 @@ const HANDLERS = {
         game.ready[team] = Boolean(ready);
 
         if (game.phase === 'lobby' && game.ready.blue && game.ready.red) {
-            emptyInventories();
-            for (const team of TEAMS) broadcastInventory(team);
-            setPhase('countdown', COUNTDOWN_S);
+            startCountdown();
         } else {
             // Once the countdown has started the match is committed, like on the table
             broadcastGameState();
@@ -494,6 +536,7 @@ const HANDLERS = {
         console.log(`Goal for ${team}: blue ${game.scores.blue} - red ${game.scores.red}`);
         broadcast('goal', { team, scores: game.scores });
         broadcastGameState();
+        demo.onEvent('goal', { team });
     },
 
     /** VR: a player grabbed a board item. First one wins if both grab it. */
@@ -519,6 +562,7 @@ const HANDLERS = {
         items.delete(id);
         broadcast('item_removed', { id, kind: item.kind, team: socket.team });
         console.log(`${socket.team} collected ${item.kind} #${id}`);
+        demo.onEvent('item_collected', { kind: item.kind }, socket.team);
         // The freed slot is refilled after the usual interval, not instantly
         const rule = ITEM_RULES[item.kind];
         if (rule) nextSpawnAt[item.kind] = Math.max(nextSpawnAt[item.kind] ?? 0, Date.now() + rule.intervalMs);
@@ -570,6 +614,7 @@ const HANDLERS = {
         const obstacle = placedObstacles.get(id);
         if (!obstacle) return;
         obstacle.hp -= 1;
+        demo.onEvent('obstacle_hit', { id });
         if (obstacle.hp <= 0) return destroyObstacle(id, 'hits');
         broadcast('obstacle_hit', { id, hp: obstacle.hp, max_hp: OBSTACLE_MAX_HITS });
     },
@@ -579,9 +624,24 @@ const HANDLERS = {
         for (const team of TEAMS) send(socket, 'inventory', inventoryMessage(team));
     },
 
-    /** Anyone: back to the lobby (replay button, debug...). */
+    /** Anyone: back to the lobby (replay button, debug...). Ends the demo. */
     reset_game() {
         resetGame();
+    },
+
+    /** Table: the Demo button of the title screen starts the guided demo (demo.js). */
+    demo_start(socket) {
+        if (socket.role === 'table') demo.start();
+    },
+
+    /** Table: the presenter skips the current demo step. */
+    demo_next(socket) {
+        if (socket.role === 'table') demo.next();
+    },
+
+    /** Table: a normal match was opened (Play button): end a demo still running. */
+    demo_stop(socket) {
+        if (socket.role === 'table' && demo.isActive()) resetGame();
     },
 };
 
@@ -619,6 +679,7 @@ server.on('connection', (socket, request) => {
         const relayed = { ...data, from: socket.id, team: data.team ?? socket.team };
         storeRelayed(type, relayed, socket);
         sendTo(targetFilter(route.to, socket), type, relayed);
+        demo.onEvent(type, relayed, socket.team);
     });
 
     socket.on('close', () => {
@@ -683,6 +744,8 @@ const COMMANDS = {
         console.log('  place <team> <x> <y>  place an obstacle (0..1) without the inventory');
         console.log('  hit <id>        as if the ball hit obstacle <id>');
         console.log('  obstacles       list the placed obstacles');
+        console.log('  demo            start the guided demo');
+        console.log('  next            skip the current demo step');
         console.log('  clients         list connected clients');
         console.log('  reset           back to the lobby, scores at 0');
     },
@@ -763,6 +826,15 @@ const COMMANDS = {
         for (const o of placedObstacles.values()) {
             console.log(`  #${o.id} ${o.team} at (${o.x}, ${o.y}) hp ${o.hp}/${OBSTACLE_MAX_HITS}, ${Math.ceil((o.expiresAt - Date.now()) / 1000)} s left`);
         }
+    },
+    /** demo: starts the guided demo (like the table's Demo button). */
+    demo() {
+        demo.start();
+    },
+    /** next: skips the current demo step. */
+    next() {
+        if (!demo.isActive()) return console.log('No demo running (type "demo" to start one).');
+        demo.next();
     },
     clients() {
         if (server.clients.size === 0) return console.log('No client connected.');

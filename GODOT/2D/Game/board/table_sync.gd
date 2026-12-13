@@ -161,6 +161,12 @@ func from_board(x: float, y: float) -> Vector2:
 
 func _on_network_message(type: String, data: Dictionary) -> void:
 	match type:
+		"demo_set_xp":
+			# Guided demo: the step needs the bar at half (slingshot) or full (boost)
+			var demo_bar = gauges.get(data.get("team", ""))
+			if demo_bar and demo_bar.has_method("set_xp_level"):
+				demo_bar.set_xp_level(float(data.get("value", 0.0)))
+			return
 		"xp_gain":
 			# A VR player picked up an XP orb: XP for its team's bar
 			var bar = gauges.get(data.get("team", ""))

@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://spectator/spectator_demo_banner.gd" id="1_script"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_banner"]
+bg_color = Color(0.03, 0.03, 0.08, 0.8)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.85, 0.3, 0.8)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+content_margin_left = 18.0
+content_margin_top = 6.0
+content_margin_right = 18.0
+content_margin_bottom = 8.0
+
+[node name="SpectatorDemoBanner" type="PanelContainer" unique_id=1562094831]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -320.0
+offset_top = 112.0
+offset_right = 320.0
+offset_bottom = 182.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_banner")
+script = ExtResource("1_script")
+
+[node name="Content" type="VBoxContainer" parent="." unique_id=1937520485]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Step" type="Label" parent="Content" unique_id=1208473659]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
+theme_override_font_sizes/font_size = 18
+text = "DEMO"
+horizontal_alignment = 1
+
+[node name="Text" type="Label" parent="Content" unique_id=1645093287]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "Step"
+horizontal_alignment = 1
+autowrap_mode = 3

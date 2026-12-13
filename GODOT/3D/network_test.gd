@@ -1,10 +1,12 @@
 extends Node
 ## Headset <-> server connection test.
 ##
-## - The panel shows the connection status and the server's address.
+## - The panel shows the connection status and the server's address, only while
+##   the headset is not connected yet (or after an error): once registered it hides,
+##   so it does not clutter the player's view. It comes back if the connection drops.
 ## - Type "ping" in the server console: the server sends server_ping, both
 ##   controllers vibrate and the headset answers server_ping_ack.
-## A text panel in front of the camera shows what is happening.
+## A ping or an error shows the panel for a few seconds even when connected.
 
 ## Server address. Leave empty (recommended): the server is found automatically
 ## on the local network (see network.gd). Only set it to force a specific server,
@@ -17,6 +19,10 @@ extends Node
 
 var _label: Label3D
 var _last_received := "-"
+## Show the panel until this time even when connected (ping, error), in seconds
+var _show_until := 0.0
+## How long a ping or an error stays visible once connected, in seconds
+const MESSAGE_DURATION := 4.0
 
 
 func _ready() -> void:
@@ -59,6 +65,7 @@ func _on_server_message(message: Dictionary) -> void:
 	match type:
 		"server_ping":
 			_last_received = "server_ping: \"%s\"" % data.get("message", "")
+			_show_for_a_while()
 			_vibrate("left", 1.0, 0.3)
 			_vibrate("right", 1.0, 0.3)
 			Network.send_message("server_ping_ack", {"id": data.get("id")})
@@ -66,9 +73,15 @@ func _on_server_message(message: Dictionary) -> void:
 			_last_received = "registered as %s %s (id %d)" % [data.get("role"), data.get("team"), Network.client_id]
 		"error":
 			_last_received = "ERROR: %s" % data.get("message", "")
+			_show_for_a_while()
 		_:
 			return  # other messages are not part of this test
 	_refresh()
+
+
+func _show_for_a_while() -> void:
+	_show_until = Time.get_ticks_msec() / 1000.0 + MESSAGE_DURATION
+	get_tree().create_timer(MESSAGE_DURATION + 0.1).timeout.connect(_refresh)
 
 
 func _vibrate(hand: String, amplitude: float, duration: float) -> void:
@@ -84,6 +97,9 @@ func _vibrate(hand: String, amplitude: float, duration: float) -> void:
 func _refresh() -> void:
 	if _label == null:
 		return
+	# Hidden once the headset is registered, except right after a ping or an error
+	var recent_message := Time.get_ticks_msec() / 1000.0 < _show_until
+	_label.visible = not Network.registered or recent_message
 	var status := "CONNECTED" if Network.is_connected_to_server() else "connecting..."
 	_label.modulate = Color.GREEN if Network.registered else Color.ORANGE
 	_label.text = "Server: %s\n%s\nReceived: %s" % [
