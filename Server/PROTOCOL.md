@@ -41,6 +41,15 @@ connects to the address the answer came from. If that server stops answering (3 
 connections), the game searches again. To force a server anyway: `--server=ws://IP:8081`
 on the command line, or `server_url` on a `NetworkTest` node.
 
+## Spectator screen
+
+A third kind of client, `hello { role: "spectator" }` (`GODOT/spectator/`, exported as its own
+Windows app): it receives everything the headsets receive (players' inputs and positions,
+ball, bouncers, projectiles, items, obstacles, inventories, game state), including the
+`player_input` of both players, and the `client_joined` of the VR players already connected.
+It cannot send anything that changes the game, and does not take a VR player's slot.
+Several spectator screens can be connected at once.
+
 ## Connection
 
 1. Server -> client: `welcome { id }`

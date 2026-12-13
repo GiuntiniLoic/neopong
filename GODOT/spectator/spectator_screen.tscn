@@ -1,0 +1,84 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://spectator/spectator_screen.gd" id="1_script"]
+[ext_resource type="PackedScene" uid="uid://bekteucf7vcx1" path="res://3D/test-VR.tscn" id="2_arena"]
+[ext_resource type="PackedScene" path="res://spectator/spectator_camera.tscn" id="3_camera"]
+[ext_resource type="PackedScene" path="res://spectator/spectator_team_panel.tscn" id="4_panel"]
+[ext_resource type="PackedScene" path="res://spectator/spectator_scoreboard.tscn" id="5_scoreboard"]
+
+[node name="SpectatorScreen" type="Control" unique_id=1205638347]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Views" type="HBoxContainer" parent="." unique_id=1774519020]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="RedView" type="SubViewportContainer" parent="Views" unique_id=1398573605]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+stretch = true
+
+[node name="SubViewport" type="SubViewport" parent="Views/RedView" unique_id=1645227304]
+handle_input_locally = false
+size = Vector2i(640, 720)
+render_target_update_mode = 4
+
+[node name="Arena" parent="Views/RedView/SubViewport" unique_id=1078245906 instance=ExtResource("2_arena")]
+spectator_mode = true
+
+[node name="RedCamera" parent="Views/RedView/SubViewport" unique_id=1959236840 node_paths=PackedStringArray("arena") instance=ExtResource("3_camera")]
+team = "red"
+arena = NodePath("../Arena")
+
+[node name="BlueView" type="SubViewportContainer" parent="Views" unique_id=1566807137]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+stretch = true
+
+[node name="SubViewport" type="SubViewport" parent="Views/BlueView" unique_id=1259108733]
+handle_input_locally = false
+size = Vector2i(640, 720)
+render_target_update_mode = 4
+
+[node name="BlueCamera" parent="Views/BlueView/SubViewport" unique_id=1722690584 node_paths=PackedStringArray("arena") instance=ExtResource("3_camera")]
+team = "blue"
+arena = NodePath("../../../RedView/SubViewport/Arena")
+
+[node name="Divider" type="ColorRect" parent="." unique_id=1132447097]
+layout_mode = 1
+anchors_preset = 13
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -3.0
+offset_right = 3.0
+grow_horizontal = 2
+mouse_filter = 2
+color = Color(0.03, 0.03, 0.08, 1)
+
+[node name="RedPanel" parent="." unique_id=1693302417 instance=ExtResource("4_panel")]
+layout_mode = 1
+anchor_right = 0.5
+team = "red"
+
+[node name="BluePanel" parent="." unique_id=1541853082 instance=ExtResource("4_panel")]
+layout_mode = 1
+anchor_left = 0.5
+team = "blue"
+
+[node name="Scoreboard" parent="." unique_id=1917030690 instance=ExtResource("5_scoreboard")]
+layout_mode = 1
