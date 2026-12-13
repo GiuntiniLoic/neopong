@@ -18,14 +18,14 @@
 [ext_resource type="Texture2D" uid="uid://d2qgugnrerlqb" path="res://2D/Game/sprite/space-red.png" id="11_ksbtx"]
 [ext_resource type="Texture2D" uid="uid://cu75sbk14wexp" path="res://2D/Game/sprite/space-transition.png" id="12_ljpcf"]
 [ext_resource type="Script" uid="uid://brbyyu7agp3uc" path="res://2D/Game/board/progress_bar.gd" id="16_ljpcf"]
-[ext_resource type="Texture2D" uid="uid://6t2wfobbmsf8" path="res://2D/Game/sprite/aspirateur.png" id="17_gxdqr"]
 [ext_resource type="Script" uid="uid://dvjl1314f2buf" path="res://2D/Game/board/vacuum_button_red.gd" id="19_gwtj2"]
-[ext_resource type="Texture2D" uid="uid://ds0uxdxd41u6i" path="res://2D/Game/sprite/aspirateur-des.png" id="19_v7i47"]
 [ext_resource type="Texture2D" uid="uid://bad7u5o3ygjpu" path="res://2D/Game/sprite/fronde.png" id="21_evq1a"]
 [ext_resource type="Texture2D" uid="uid://c4frycutuixw2" path="res://2D/Game/sprite/fronde-des.png" id="22_s3dvk"]
 [ext_resource type="Script" uid="uid://dcl2f4xss3714" path="res://2D/Game/board/slingshot_button_red.gd" id="23_ipnii"]
 [ext_resource type="Script" uid="uid://bvffhkrei8j30" path="res://2D/Game/board/vacuum_button_blue.gd" id="23_s3dvk"]
+[ext_resource type="Texture2D" uid="uid://jslgxn1t6hwk" path="res://2D/Game/sprite/purpleshoe.png" id="24_ax4o3"]
 [ext_resource type="Script" uid="uid://sds01hvdy0um" path="res://2D/Game/board/slingshot_button_blue.gd" id="24_ipnii"]
+[ext_resource type="Texture2D" uid="uid://bcieykv14f48p" path="res://2D/Game/sprite/purpleshoe-des.png" id="25_npno7"]
 [ext_resource type="Texture2D" uid="uid://k1diw3kd1n4f" path="res://2D/UI/Spritesheets/explosion.png" id="26_f2tru"]
 [ext_resource type="Texture2D" uid="uid://cb67x8nycxvqx" path="res://2D/UI/Spritesheets/clock.png" id="27_jfqx4"]
 [ext_resource type="Script" uid="uid://chda3wmio0qmd" path="res://2D/Game/board/clock.gd" id="28_jfqx4"]
@@ -1178,8 +1178,9 @@ offset_top = 249.0
 offset_right = 139.0
 offset_bottom = 303.0
 rotation = 1.5707964
-texture_normal = ExtResource("17_gxdqr")
-texture_disabled = ExtResource("19_v7i47")
+scale = Vector2(0.85, 0.85)
+texture_normal = ExtResource("24_ax4o3")
+texture_disabled = ExtResource("25_npno7")
 script = ExtResource("19_gwtj2")
 progressBarRed = NodePath("../ProgressBarRed")
 slingshotButtonRed = NodePath("../SlingshotButtonRed")
@@ -1203,8 +1204,9 @@ offset_top = 465.0
 offset_right = 1246.0
 offset_bottom = 519.0
 rotation = -1.5707964
-texture_normal = ExtResource("17_gxdqr")
-texture_disabled = ExtResource("19_v7i47")
+scale = Vector2(0.85, 0.85)
+texture_normal = ExtResource("24_ax4o3")
+texture_disabled = ExtResource("25_npno7")
 script = ExtResource("23_s3dvk")
 progressBarBlue = NodePath("../ProgressBarBlue")
 slingshotButtonBlue = NodePath("../SlingshotButtonBlue")
