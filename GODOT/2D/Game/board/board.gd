@@ -9,6 +9,7 @@ signal test_mode_activated
 @export var demo_mode: bool = false
 var _demo_requested := false
 var _demo_started := false
+var _music_sped_up := false
 
 signal match_started
 
@@ -256,7 +257,9 @@ func _process(_delta: float) -> void:
 		if(time_left <= milestone):
 			time.goDown()
 			milestone -= 1
-		if(time_left <= 60.0):
+		# Last minute: the music speeds up (once, not every frame)
+		if time_left <= 60.0 and not _music_sped_up:
+			_music_sped_up = true
 			music_player.pitch_scale = 1.10
 	update_previews()
 

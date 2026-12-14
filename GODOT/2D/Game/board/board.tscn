@@ -19,16 +19,11 @@
 [ext_resource type="Texture2D" uid="uid://cu75sbk14wexp" path="res://2D/Game/sprite/space-transition.png" id="12_ljpcf"]
 [ext_resource type="Script" uid="uid://brbyyu7agp3uc" path="res://2D/Game/board/progress_bar.gd" id="16_ljpcf"]
 [ext_resource type="Script" uid="uid://dvjl1314f2buf" path="res://2D/Game/board/vacuum_button_red.gd" id="19_gwtj2"]
-[ext_resource type="Texture2D" uid="uid://ds0uxdxd41u6i" path="res://2D/Game/sprite/aspirateur-des.png" id="19_v7i47"]
 [ext_resource type="AudioStream" uid="uid://ba1rgrw6bqfck" path="res://sfx/explosion.wav" id="20_wmlxn"]
-[ext_resource type="Texture2D" uid="uid://bad7u5o3ygjpu" path="res://2D/Game/sprite/fronde.png" id="21_evq1a"]
 [ext_resource type="Script" uid="uid://cmno2d05koqyw" path="res://2D/Game/board/time.gd" id="22_ax4o3"]
-[ext_resource type="Texture2D" uid="uid://c4frycutuixw2" path="res://2D/Game/sprite/fronde-des.png" id="22_s3dvk"]
-[ext_resource type="Script" uid="uid://dcl2f4xss3714" path="res://2D/Game/board/slingshot_button_red.gd" id="23_ipnii"]
 [ext_resource type="AudioStream" uid="uid://dlcxig1jx84fq" path="res://sfx/ticking.mp3" id="23_npno7"]
 [ext_resource type="Script" uid="uid://bvffhkrei8j30" path="res://2D/Game/board/vacuum_button_blue.gd" id="23_s3dvk"]
 [ext_resource type="Texture2D" uid="uid://jslgxn1t6hwk" path="res://2D/Game/sprite/purpleshoe.png" id="24_ax4o3"]
-[ext_resource type="Script" uid="uid://sds01hvdy0um" path="res://2D/Game/board/slingshot_button_blue.gd" id="24_ipnii"]
 [ext_resource type="Texture2D" uid="uid://bcieykv14f48p" path="res://2D/Game/sprite/purpleshoe-des.png" id="25_npno7"]
 [ext_resource type="Texture2D" uid="uid://k1diw3kd1n4f" path="res://2D/UI/Spritesheets/explosion.png" id="26_f2tru"]
 [ext_resource type="Texture2D" uid="uid://cb67x8nycxvqx" path="res://2D/UI/Spritesheets/clock.png" id="27_jfqx4"]
@@ -44,11 +39,11 @@
 [ext_resource type="Script" uid="uid://dgix000m1ciku" path="res://2D/Game/board/replay_button.gd" id="36_uwlmn"]
 [ext_resource type="Script" uid="uid://pqlegugvnjva" path="res://2D/Game/board/quit_button.gd" id="38_uwlmn"]
 [ext_resource type="AudioStream" uid="uid://dsmlv3j746av1" path="res://sfx/810183__mokasza__shine.mp3" id="39_35s1a"]
+[ext_resource type="PackedScene" uid="uid://bbg152hgve01t" path="res://2D/Game/player_tracker/player_tracker.tscn" id="40_wmlxn"]
 [ext_resource type="AudioStream" uid="uid://cyuylgx2yqshs" path="res://sfx/crowd-cheer-deltarune.mp3" id="42_4aid4"]
 [ext_resource type="AudioStream" uid="uid://cnhopnwcmj55f" path="res://sfx/Pokémon Trading Card Game - music.mp3" id="44_cfuhj"]
-[ext_resource type="PackedScene" uid="uid://bbg152hgve01t" path="res://2D/Game/player_tracker/player_tracker.tscn" id="40_wmlxn"]
-[ext_resource type="Script" uid="uid://cmjumyrl56dva" path="res://2D/Game/obstacle/board_obstacles_2d.gd" id="99_obstacles"]
 [ext_resource type="PackedScene" path="res://2D/Game/demo/demo_panel.tscn" id="98_demo"]
+[ext_resource type="Script" uid="uid://cmjumyrl56dva" path="res://2D/Game/obstacle/board_obstacles_2d.gd" id="99_obstacles"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_cx5q7"]
 texture = ExtResource("7_m44qf")
@@ -1280,6 +1275,7 @@ position = Vector2(1128, 593)
 stream = ExtResource("44_cfuhj")
 volume_db = -6.0
 bus = &"Music"
+
 [node name="PlayerTracker" parent="." unique_id=286893190 instance=ExtResource("40_wmlxn")]
 position = Vector2(465, 511)
 
