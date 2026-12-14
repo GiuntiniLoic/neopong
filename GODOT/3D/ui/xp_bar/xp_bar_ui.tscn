@@ -97,6 +97,6 @@ pixel_size = 0.0008
 no_depth_test = true
 render_priority = 12
 outline_render_priority = 11
-text = "X  Slingshot (50%)"
+text = "X  Fronde (50 %)"
 font_size = 28
 outline_size = 8

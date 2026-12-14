@@ -81,6 +81,18 @@ func add_xp(fraction: float) -> void:
 	value = minf(value + max_value * fraction, max_value)
 
 
+## Guided demo: puts the bar at `fraction` of its maximum (0.5 = half: slingshot available).
+func set_xp_level(fraction: float) -> void:
+	isDepleting = false
+	value = clampf(fraction, 0.0, 1.0) * max_value
+	# Going up: _update_gauge unlocks the powers next frame. Going down: lock them here.
+	if value < max_value / 2.0 and isHalfFull:
+		isHalfFull = false
+		barHalfFull.emit(false)
+	if value < max_value:
+		isFull = false
+
+
 func _update_gauge(delta: float) -> void:
 	if not isDepleting:
 		# No gain over time: XP comes from goals and XP orbs. Unlock the powers when

@@ -1,7 +1,15 @@
 extends Node2D
 
+## Old offline demo, no longer used (always false): the Demo button now starts the
+## guided demo run by the server (demo_mode, see Server/demo.js).
 @export var test_mode:bool = false
 signal test_mode_activated
+## Guided demo: set by the title screen's Demo button (UI/demo.gd). The board asks the
+## server to start the demo; a normal match (Play) ends any demo still running.
+@export var demo_mode: bool = false
+var _demo_requested := false
+var _demo_started := false
+var _music_sped_up := false
 
 signal match_started
 
@@ -24,15 +32,7 @@ var step = 0.0
 
 const SLINGSHOT_PROJECTILE = preload("uid://v0s1jbtupl54")
 
-@onready var vacuum_test_position: Marker2D = $vacuum_test_position
-@onready var slingshot_test_position: Marker2D = $slingshot_test_position
-@onready var vacuum_test_aim_position: Marker2D = $vacuum_test_aim_position
 
-var test_powerbtn_first_already:bool = false
-var test_powerbtn_second_already:bool = false
-var test_projectile_already_shot: bool = false
-var test_vacuum_already_spawned: bool = false
-var test_slingshot_already_activated: bool = false
 
 @onready var rebondisseur_zone_bleu: RebondisseurZone = $RebondisseurZoneBleu
 @onready var rebondisseur_zone_rouge: RebondisseurZone = $RebondisseurZoneRouge
@@ -59,7 +59,7 @@ var current_phase:int = 0
 var previous_phase: int = -1
 
 # --- Online mode (normal game): the server owns the phase, the timer and the scores.
-# The demo (test_mode) stays fully local and works without a server.
+# The guided demo (demo_mode) also goes through the server.
 var online: bool = false
 var table_sync: TableSync
 var server_phase: String = ""
@@ -141,13 +141,19 @@ func _setup_online() -> void:
 func _update_status_label() -> void:
 	if _status_label:
 		_status_label.visible = not Network.is_connected_to_server()
-		_status_label.text = "Waiting for the server: %s" % Network.get_status_text()
+		_status_label.text = "En attente du serveur : %s" % Network.get_status_text()
 
 
 func _on_network_message(type: String, data: Dictionary) -> void:
 	match type:
 		"game_state":
+			# Demo: the state of a previous game is ignored until the demo has reset it
+			if demo_mode and not _demo_started:
+				return
 			_apply_game_state(data)
+		"demo_step":
+			if data.get("active", false):
+				_demo_started = true
 		"goal":
 			var scores: Dictionary = data.get("scores", {})
 			Scores.blue_team = int(scores.get("blue", 0))
@@ -155,6 +161,12 @@ func _on_network_message(type: String, data: Dictionary) -> void:
 			ux.on_server_goal(data.get("team", ""))
 		"xr_input":
 			_on_xr_input(data)
+		"hello_ack":
+			if demo_mode and not _demo_requested:
+				_demo_requested = true
+				Network.send_message("demo_start")
+			elif not demo_mode:
+				Network.send_message("demo_stop")
 
 
 ## Online: left-hand buttons on a headset activate a power of its team.
@@ -245,15 +257,10 @@ func _process(_delta: float) -> void:
 		if(time_left <= milestone):
 			time.goDown()
 			milestone -= 1
-		if(time_left <= 60.0):
+		# Last minute: the music speeds up (once, not every frame)
+		if time_left <= 60.0 and not _music_sped_up:
+			_music_sped_up = true
 			music_player.pitch_scale = 1.10
-	if test_mode:
-		handle_test_script()
-	
-	
-	if Input.is_action_just_pressed("ui_accept") and test_mode:
-		current_phase += 1
-	
 	update_previews()
 
 
@@ -317,88 +324,3 @@ func _on_countdown_finished():
 	else:
 		ball.launch()
 		music_player.play()
-
-func test_disable_buttons() -> void:
-	vacuum_button_blue.disabled = true
-	vacuum_button_red.disabled = true
-
-func handle_test_script():
-	# Depending on test match progress, different behaviour
-	match current_phase:
-		0: # Phase de base, set up, renvoi de la balle 
-			test_disable_buttons()
-			
-		1: # début des tests de pouvoir Aspirateur
-			if !test_powerbtn_first_already:
-				test_powerbtn_first_already = true
-				test_disable_buttons()
-			# Fill blue bar
-			progress_bar_blue.value = progress_bar_blue.max_value
-			# Empty other bar
-			progress_bar_red.value = 0
-			
-			vacuum_button_blue.disabled = false
-			
-		2: # début des tests de pouvoir Slingshot
-			if !test_powerbtn_second_already:
-				test_powerbtn_second_already = true
-				test_disable_buttons()
-			# Fill red bar
-			progress_bar_red.value = progress_bar_red.max_value
-			# Empty other bar
-			progress_bar_blue.value = 0
-			
-			# No VR headset in the demo: the slingshot is activated automatically once
-			if not test_slingshot_already_activated and progress_bar_red.isHalfFull:
-				test_slingshot_already_activated = true
-				activate_slingshot("red")
-			
-		3: # Attaque surprise slingshot!
-			if !test_projectile_already_shot :
-				var proj := SLINGSHOT_PROJECTILE.instantiate() as SlingshotProjectile
-				proj.global_position = slingshot_test_position.global_position
-				add_child(proj)
-				var proj_direction : Vector2 = proj.global_position.direction_to(rebondisseur_zone_rouge.latest_center_position)
-				var test_proj_speed := 400.0
-				proj.collision_layer = 258
-				proj.collision_mask = 258
-				proj.launch(proj_direction * test_proj_speed)
-		
-				test_projectile_already_shot = true
-			
-			test_disable_buttons()
-			
-		4: # Attaque surprise vacuum!
-			if !test_vacuum_already_spawned :
-				var vacuum:VacuumRaycast = VacuumRaycast.new()
-				
-				vacuum.collision_mask = 4
-				vacuum.target_position = Vector2(2000,0)
-				vacuum.collide_with_areas = true
-				vacuum.collide_with_bodies = false
-				
-				add_child(vacuum)
-				
-				vacuum.global_position = vacuum_test_position.global_position
-				vacuum.global_rotation += PI/10
-				
-				var timer := Timer.new()
-				add_child(timer)
-				timer.wait_time = 10.0
-				timer.one_shot = true
-				
-				# Define the inline behavior on timeout
-				timer.timeout.connect(func():
-					vacuum.previous_collider.pull_finished.emit()
-					vacuum.queue_free()
-					timer.queue_free() # Clean up the timer so it doesn't leak memory
-				)
-				
-				timer.start()
-				test_vacuum_already_spawned = true
-			
-		5: #Force finish match
-			_on_game_timer_timeout()
-			
-		6: # Back to main menu
-			get_tree().change_scene_to_file("uid://c5lrq8r70leva")
