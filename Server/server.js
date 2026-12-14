@@ -469,7 +469,7 @@ const HANDLERS = {
                     [...vrSessions.values()].filter((s) => s.socket !== null).map((s) => s.team)
                 );
                 if (connectedTeams.size >= TEAMS.length) {
-                    return send(socket, 'error', { message: 'Both VR teams (blue and red) are already taken' });
+                    return send(socket, 'error', { message: 'Les deux équipes VR (bleue et rouge) sont déjà prises' });
                 }
 
                 // Prefer a completely unreserved team; otherwise reclaim a disconnected slot.

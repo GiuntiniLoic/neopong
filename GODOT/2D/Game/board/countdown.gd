@@ -47,7 +47,7 @@ func _on_timer_timeout():
 	else:
 		countdown_finished.emit()
 		visible = false
-		change_text("If you see this then there's something wrong")
+		change_text("Si vous voyez ce message, quelque chose ne va pas")
 
 func change_text(text:String)->void:
 	label_left.text = text

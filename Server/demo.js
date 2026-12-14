@@ -59,20 +59,20 @@ export function createDemo(ctx) {
     const STEPS = [
         {
             id: 'welcome',
-            title: 'Welcome to Neopong',
-            table: 'Two teams, blue and red: two players at the table and one in VR per team. Waiting for the VR players...',
-            vr: 'Welcome! You are in the 3D version of the table. Look around: your team\'s camp is around you.',
-            spectator: 'The players are joining: the table and the VR headsets.',
+            title: "Bienvenue dans Neopong",
+            table: "Deux équipes, bleue et rouge : deux joueurs à la table et un en VR par équipe. En attente des joueurs VR...",
+            vr: "Bienvenue ! Tu es dans la version 3D de la table. Regarde autour de toi : le camp de ton équipe est ici.",
+            spectator: "Les joueurs arrivent : la table et les casques VR.",
             tick(now) {
                 if (tableConnected() && vrTeams().length > 0 && now - step.startedAt > 4000) complete();
             },
         },
         {
             id: 'lobby',
-            title: 'Get ready',
-            table: 'Each team: put TWO FINGERS in your zone. A green line appears between them: it is your bouncer.',
-            vr: 'Your table teammates are getting ready. Meanwhile, move with the LEFT JOYSTICK: the direction follows your head.',
-            spectator: 'Each team puts two fingers on the table to get ready.',
+            title: "Préparez-vous",
+            table: "Chaque équipe : posez DEUX DOIGTS dans votre zone. Une ligne verte apparaît entre eux : c'est votre rebondisseur.",
+            vr: "Tes coéquipiers de la table se préparent. En attendant, déplace-toi avec le JOYSTICK GAUCHE : la direction suit ta tête.",
+            spectator: "Chaque équipe pose deux doigts sur la table pour se préparer.",
             noTimeout: true,
             skip: () => ctx.startCountdown(),
             on(type, data) {
@@ -81,10 +81,10 @@ export function createDemo(ctx) {
         },
         {
             id: 'countdown',
-            title: '3, 2, 1, GO!',
-            table: 'Keep your fingers down: the ball starts after GO!',
-            vr: 'The match starts: the ball is going to roll on the floor!',
-            spectator: 'Countdown: the match starts.',
+            title: "3, 2, 1, GO!",
+            table: "Gardez vos doigts posés : la balle part après le GO !",
+            vr: "La partie commence : la balle va rouler sur le sol !",
+            spectator: "Compte à rebours : la partie commence.",
             noTimeout: true,
             skip: () => {},
             on(type, data) {
@@ -93,10 +93,10 @@ export function createDemo(ctx) {
         },
         {
             id: 'ball',
-            title: 'Ball and bouncers',
-            table: 'Send the ball back with the line between your fingers. Spread them too far apart and the line breaks: put them down again!',
-            vr: 'Walk around and AVOID THE BALL: it pushes you! Only your table teammates can hit it.',
-            spectator: 'The table plays the ball, the VR players dodge it.',
+            title: "Balle et rebondisseurs",
+            table: "Renvoyez la balle avec la ligne entre vos doigts. Si vous les écartez trop, la ligne casse : reposez-les !",
+            vr: "Déplace-toi et ÉVITE LA BALLE : elle te pousse ! Seuls tes coéquipiers de la table peuvent la frapper.",
+            spectator: "La table joue la balle, les joueurs VR l'esquivent.",
             enter() {
                 // Where each VR player stands when the step starts
                 step.start = {};
@@ -117,10 +117,10 @@ export function createDemo(ctx) {
         },
         {
             id: 'goal_and_box',
-            title: 'Goals and item boxes',
-            table: 'Score a GOAL: send the ball into the other team\'s goal!',
-            vr: 'A rainbow ? BOX appeared near you: walk into it! It goes into your inventory (top left).',
-            spectator: 'The table tries to score while the VR players pick up item boxes.',
+            title: "Buts et boîtes à objets",
+            table: "Marquez un BUT : envoyez la balle dans le but de l'équipe adverse !",
+            vr: "Une BOÎTE arc-en-ciel « ? » est apparue près de toi : marche dessus ! Elle va dans ton inventaire (en haut à gauche).",
+            spectator: "La table essaie de marquer pendant que les joueurs VR ramassent des boîtes.",
             enter() {
                 for (const team of vrTeams()) ctx.placeItem('obstacle_box', nearPlayer(team));
             },
@@ -132,10 +132,10 @@ export function createDemo(ctx) {
         },
         {
             id: 'obstacle',
-            title: 'Placing a wall',
-            table: 'Your VR teammate places a WALL on the field: the ball bounces on it. It breaks after 2 hits or 15 seconds.',
-            vr: 'Hold the RIGHT GRIP: a green ghost shows where the wall goes. Release it to place the wall!',
-            spectator: 'The VR players place walls: they appear on the table and deflect the ball.',
+            title: "Poser un mur",
+            table: "Votre coéquipier VR pose un MUR sur le terrain : la balle rebondit dessus. Il casse après 2 coups ou 15 secondes.",
+            vr: "Maintiens la GÂCHETTE GRIP DROITE : un fantôme vert montre où ira le mur. Relâche pour le poser !",
+            spectator: "Les joueurs VR posent des murs : ils apparaissent sur la table et dévient la balle.",
             enter() {
                 // Everyone gets something to place, even if the box was skipped
                 for (const team of vrTeams()) {
@@ -151,10 +151,10 @@ export function createDemo(ctx) {
         },
         {
             id: 'orbs',
-            title: 'XP orbs',
-            table: 'Watch your XP BAR (your team\'s zone): it fills by 10% each time your VR teammate grabs a green orb.',
-            vr: 'Grab a GREEN ORB: it fills your team\'s XP bar (top right) by 10%.',
-            spectator: 'The VR players collect XP orbs to fill their team\'s bar.',
+            title: "Orbes d'XP",
+            table: "Regardez votre BARRE D'XP (la zone de votre équipe) : elle monte de 10 % chaque fois que votre coéquipier VR attrape un orbe vert.",
+            vr: "Attrape un ORBE VERT : il remplit la barre d'XP de ton équipe (en haut à droite) de 10 %.",
+            spectator: "Les joueurs VR ramassent des orbes d'XP pour remplir la barre de leur équipe.",
             enter() {
                 for (const team of vrTeams()) {
                     ctx.placeItem('exp_orb', nearPlayer(team, -0.06));
@@ -168,10 +168,10 @@ export function createDemo(ctx) {
         },
         {
             id: 'slingshot',
-            title: 'Slingshot (VR to table)',
-            table: 'Your bar is half full: ask your VR teammate to press X! Then put 5 fingers on the slingshot and pull a 6th finger back to shoot.',
-            vr: 'Your XP bar is half full: press X (LEFT hand) to give your table teammates the SLINGSHOT!',
-            spectator: 'The VR player activates the slingshot, the table shoots it.',
+            title: "Fronde (VR vers table)",
+            table: "Votre barre est à moitié pleine : demandez à votre coéquipier VR d'appuyer sur X ! Puis posez 5 doigts sur la fronde et tirez un 6e doigt en arrière pour tirer.",
+            vr: "Ta barre d'XP est à moitié pleine : appuie sur X (main GAUCHE) pour donner la FRONDE à tes coéquipiers de la table !",
+            spectator: "Le joueur VR active la fronde, la table la tire.",
             enter() {
                 for (const team of ['blue', 'red']) ctx.setXp(team, 0.5);
             },
@@ -188,10 +188,10 @@ export function createDemo(ctx) {
         },
         {
             id: 'boost',
-            title: 'Boost (table to VR)',
-            table: 'Your bar is FULL: press your BOOST button and tell your VR teammate to run!',
-            vr: 'When your table teammates boost you, RUN: you are faster for 5 seconds!',
-            spectator: 'The table gives its VR player a speed boost.',
+            title: "Boost (table vers VR)",
+            table: "Votre barre est PLEINE : appuyez sur votre bouton BOOST et dites à votre coéquipier VR de courir !",
+            vr: "Quand tes coéquipiers de la table te boostent, COURS : tu vas plus vite pendant 5 secondes !",
+            spectator: "La table donne un boost de vitesse à son joueur VR.",
             enter() {
                 for (const team of ['blue', 'red']) ctx.setXp(team, 1);
             },
@@ -202,10 +202,10 @@ export function createDemo(ctx) {
         },
         {
             id: 'end',
-            title: 'Demo complete',
-            table: 'That\'s Neopong! Press REPLAY to play a real match.',
-            vr: 'That\'s Neopong! Thanks for playing.',
-            spectator: 'End of the demo.',
+            title: "Démo terminée",
+            table: "Voilà Neopong ! Appuyez sur REJOUER pour lancer une vraie partie.",
+            vr: "Voilà Neopong ! Merci d'avoir joué.",
+            spectator: "Fin de la démo.",
             noTimeout: true,
             skip: () => {},
             enter() { ctx.setPhase('finished'); },

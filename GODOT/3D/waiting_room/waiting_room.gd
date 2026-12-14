@@ -30,18 +30,18 @@ func _on_network_message(type: String, data: Dictionary) -> void:
 		_enter_arena()
 	elif type == "error":
 		if status_label:
-			status_label.text = "WAITING ROOM\n%s" % str(data.get("message", "Connection error"))
+			status_label.text = "SALLE D'ATTENTE\n%s" % str(data.get("message", "Erreur de connexion"))
 
 
 func _update_status() -> void:
 	if status_label == null:
 		return
 	if Network.registered:
-		status_label.text = "CONNECTED (%s)\nEntering arena..." % Network.team.to_upper()
+		status_label.text = "CONNECTÉ (%s)\nEntrée dans l'arène..." % ("BLEU" if Network.team == "blue" else "ROUGE")
 	elif Network.is_connected_to_server():
-		status_label.text = "WAITING ROOM\nRegistering..."
+		status_label.text = "SALLE D'ATTENTE\nEnregistrement..."
 	else:
-		status_label.text = "WAITING ROOM\n%s" % Network.get_status_text()
+		status_label.text = "SALLE D'ATTENTE\n%s" % Network.get_status_text()
 
 
 func _enter_arena() -> void:

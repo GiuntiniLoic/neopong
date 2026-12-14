@@ -21,12 +21,12 @@ func _on_network_message(type: String, data: Dictionary) -> void:
 	visible = bool(data.get("active", false))
 	if not visible:
 		return
-	_step.text = "DEMO  %d/%d  -  %s" % [int(data.get("index", 0)) + 1, int(data.get("total", 0)), str(data.get("title", ""))]
+	_step.text = "DÉMO  %d/%d  -  %s" % [int(data.get("index", 0)) + 1, int(data.get("total", 0)), str(data.get("title", ""))]
 	_text.text = str(data.get("vr", ""))
 	var done: Dictionary = data.get("done", {})
 	if data.get("complete", false):
-		_status.text = "Well done!"
+		_status.text = "Bravo !"
 	elif done.get(Network.team, false):
-		_status.text = "Done! Waiting for the others..."
+		_status.text = "Fait ! En attente des autres..."
 	else:
 		_status.text = ""

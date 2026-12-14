@@ -37,7 +37,7 @@ func _ready() -> void:
 			Network.connect_to_server(server_url)
 		Network.register("vr")
 	else:
-		_last_received = "registered as %s %s (id %d)" % [Network.role, Network.team, Network.client_id]
+		_last_received = "enregistré comme %s %s (id %d)" % [Network.role, Network.team, Network.client_id]
 	_refresh()
 
 
@@ -70,9 +70,9 @@ func _on_server_message(message: Dictionary) -> void:
 			_vibrate("right", 1.0, 0.3)
 			Network.send_message("server_ping_ack", {"id": data.get("id")})
 		"hello_ack":
-			_last_received = "registered as %s %s (id %d)" % [data.get("role"), data.get("team"), Network.client_id]
+			_last_received = "enregistré comme %s %s (id %d)" % [data.get("role"), data.get("team"), Network.client_id]
 		"error":
-			_last_received = "ERROR: %s" % data.get("message", "")
+			_last_received = "ERREUR : %s" % data.get("message", "")
 			_show_for_a_while()
 		_:
 			return  # other messages are not part of this test
@@ -100,7 +100,7 @@ func _refresh() -> void:
 	# Hidden once the headset is registered, except right after a ping or an error
 	var recent_message := Time.get_ticks_msec() / 1000.0 < _show_until
 	_label.visible = not Network.registered or recent_message
-	var status := "CONNECTED" if Network.is_connected_to_server() else "connecting..."
+	var status := "CONNECTÉ" if Network.is_connected_to_server() else "connexion..."
 	_label.modulate = Color.GREEN if Network.registered else Color.ORANGE
-	_label.text = "Server: %s\n%s\nReceived: %s" % [
+	_label.text = "Serveur : %s\n%s\nReçu : %s" % [
 		Network.server_url, status, _last_received]

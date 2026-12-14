@@ -32,21 +32,21 @@ func _on_network_message(type: String, data: Dictionary) -> void:
 		return
 	var done: Dictionary = data.get("done", {})
 	var vr_teams: Array = data.get("vr_teams", [])
-	var step_text := "DEMO  %d/%d  -  %s" % [int(data.get("index", 0)) + 1, int(data.get("total", 0)), str(data.get("title", ""))]
+	var step_text := "DÉMO  %d/%d  -  %s" % [int(data.get("index", 0)) + 1, int(data.get("total", 0)), str(data.get("title", ""))]
 	for team in _sides:
 		var labels: Array = _sides[team]
 		labels[0].text = step_text
 		labels[1].text = str(data.get("table", ""))
 		var status: Label = labels[2]
 		if data.get("complete", false):
-			status.text = "Well done!"
+			status.text = "Bravo !"
 			status.modulate = done_color
 		elif done.get(team, false):
-			status.text = "Your VR teammate did it!"
+			status.text = "Votre coéquipier VR l'a fait !"
 			status.modulate = done_color
 		elif team in vr_teams:
 			status.text = ""
 		else:
-			status.text = "(no VR player in your team)"
+			status.text = "(pas de joueur VR dans votre équipe)"
 			status.modulate = waiting_color
 		status.visible = status.text != ""

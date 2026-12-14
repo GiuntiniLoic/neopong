@@ -141,7 +141,7 @@ func _setup_online() -> void:
 func _update_status_label() -> void:
 	if _status_label:
 		_status_label.visible = not Network.is_connected_to_server()
-		_status_label.text = "Waiting for the server: %s" % Network.get_status_text()
+		_status_label.text = "En attente du serveur : %s" % Network.get_status_text()
 
 
 func _on_network_message(type: String, data: Dictionary) -> void:
