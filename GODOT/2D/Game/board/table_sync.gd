@@ -142,6 +142,12 @@ func _send_gauge(team: String) -> void:
 	_send("power_gauge", {"team": team, "value": value})
 
 
+## A power of `team` was activated on the table (e.g. the slingshot, from the X button
+## of its VR player, see board.gd): tells the headsets (power_activate).
+func send_power_activate(team: String, power: String) -> void:
+	_send("power_activate", {"team": team, "power": power})
+
+
 func _send(type: String, data: Dictionary) -> void:
 	if Network.is_connected_to_server():
 		Network.send_message(type, data)

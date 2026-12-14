@@ -1,6 +1,7 @@
 extends AnimatedSprite2D
 
-@onready var end_game_shine: AudioStreamPlayer = $EndGameShine
+# Optional: only ResultRed has this sound in board.tscn (one shine for both results)
+@onready var end_game_shine: AudioStreamPlayer = get_node_or_null("EndGameShine")
 
 var timeWait = 0
 var signalEmitted = false
