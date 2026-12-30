@@ -41,6 +41,28 @@ connects to the address the answer came from. If that server stops answering (3 
 connections), the game searches again. To force a server anyway: `--server=ws://IP:8081`
 on the command line, or `server_url` on a `NetworkTest` node.
 
+## Guided demo (`Server/demo.js`)
+
+The table's **Demo** button opens the board with `demo_mode`; once registered, the table
+sends `demo_start` (a normal board sends `demo_stop` instead, which ends a demo still
+running). The server then walks everyone through the game, one step at a time
+(scenario V3): welcome, get ready (two fingers), countdown, ball and bouncers, goal +
+item box, placing a wall, XP orbs, slingshot (VR to table), boost (table to VR), end.
+
+Each step is sent to every client as
+`demo_step { active, index, total, id, title, table, vr, spectator, done: {team: true}, complete, vr_teams }`
+(`active: false` when the demo ends). The table, the headsets and the spectator screens
+show the text meant for them. A step moves on when the players did the action (the
+server watches its usual events: phase, goal, item_collected, obstacle placed,
+power_activate, projectile_state, player_state), never later than 90 s. The presenter
+skips a step with the table's Skip button (`demo_next`) or `next` in the console.
+
+During the demo the timer is frozen and nothing spawns on its own: the steps place the
+boxes and orbs next to each VR player, and set the XP bars on the table
+(`demo_set_xp { team, value }`: 0.5 for the slingshot step, 1 for the boost step).
+The last step ends the match (`finished`): Replay (`reset_game`) ends the demo.
+Console: `demo` starts it, `next` skips a step.
+
 ## Spectator screen
 
 A third kind of client, `hello { role: "spectator" }` (`GODOT/spectator/`, exported as its own

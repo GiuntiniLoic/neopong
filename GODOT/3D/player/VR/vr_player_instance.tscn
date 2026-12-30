@@ -19,6 +19,7 @@
 [ext_resource type="PackedScene" path="res://3D/ui/xp_bar/xp_bar_ui.tscn" id="10_xpbar"]
 [ext_resource type="Script" path="res://3D/player/VR/power_feedback.gd" id="11_feedback"]
 [ext_resource type="Script" path="res://3D/ui/score/make_room_for_score.gd" id="12_makeroom"]
+[ext_resource type="PackedScene" path="res://3D/ui/demo/demo_panel_ui.tscn" id="13_demo"]
 
 [node name="VrPlayerInstance" type="Node3D" unique_id=487555649]
 script = ExtResource("6_vr_inst")
@@ -36,6 +37,9 @@ current = true
 
 [node name="InventoryHud" parent="PuppetPlayer/XROrigin3D/XRCamera3D" unique_id=1288130594 instance=ExtResource("7_inventory")]
 transform = Transform3D(0.769899, 0.02445598, 0.2160032, 0, 0.7949212, -0.09000134, -0.2173833, 0.08661493, 0.7650114, -0.24, 0.1, -0.85)
+
+[node name="DemoPanelUi" parent="PuppetPlayer/XROrigin3D/XRCamera3D" unique_id=1630284719 instance=ExtResource("13_demo")]
+transform = Transform3D(1, 0, 0, 0, 0.9048187, 0.425797, 0, -0.425797, 0.9048187, 0, -0.4, -0.85)
 
 [node name="XpBarUi" parent="PuppetPlayer/XROrigin3D/XRCamera3D" unique_id=1764310295 instance=ExtResource("10_xpbar")]
 transform = Transform3D(0.769899, -0.02445598, -0.2160032, 0, 0.7949212, -0.09000134, 0.2173833, 0.08661493, 0.7650114, 0.24, 0.1, -0.85)

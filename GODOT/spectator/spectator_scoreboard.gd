@@ -31,11 +31,11 @@ func _on_network_message(type: String, data: Dictionary) -> void:
 func _show_phase(phase: String, red: int, blue: int) -> void:
 	match phase:
 		"lobby":
-			_phase.text = "WAITING FOR PLAYERS"
+			_phase.text = "EN ATTENTE DES JOUEURS"
 		"countdown":
-			_phase.text = "GET READY"
+			_phase.text = "PRÉPAREZ-VOUS"
 		"playing":
 			_phase.text = ""
 		"finished":
-			_phase.text = "RED WINS" if red > blue else "BLUE WINS" if blue > red else "DRAW"
+			_phase.text = "VICTOIRE DES ROUGES" if red > blue else "VICTOIRE DES BLEUS" if blue > red else "ÉGALITÉ"
 	_phase.visible = _phase.text != ""

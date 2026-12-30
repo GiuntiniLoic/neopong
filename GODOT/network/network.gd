@@ -129,10 +129,10 @@ func disconnect_from_server() -> void:
 ## Short human-readable connection status, for waiting screens.
 func get_status_text() -> String:
 	if is_connected_to_server():
-		return "Connected to %s" % server_url
+		return "Connecté à %s" % server_url
 	if discovering or server_url == "":
-		return "Searching for the server on the network..."
-	return "Connecting to %s..." % server_url
+		return "Recherche du serveur sur le réseau..."
+	return "Connexion à %s..." % server_url
 
 
 func is_connected_to_server() -> bool:

@@ -15,12 +15,12 @@ func goDown() -> void:
 		timer_ticking.stop()
 		visible = false
 		return
-	if(currentValue <= 10):
-		timer_ticking.pitch_scale = 1.10
-	if(currentValue <= 30):
-		if(!timer_ticking.playing):
-			timer_ticking.play()
-			timer_ticking.loop = true
+	#if(currentValue <= 10):
+		#timer_ticking.pitch_scale = 1.10
+	#if(currentValue <= 30):
+		#if(!timer_ticking.playing):
+			#timer_ticking.play()
+			#timer_ticking.loop = true
 	text = str(currentValue)
 
 

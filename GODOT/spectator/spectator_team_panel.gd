@@ -16,9 +16,10 @@ class_name SpectatorTeamPanel
 
 func _ready() -> void:
 	var color: Color = team_colors.get(team, Color.WHITE)
-	_team_label.text = team.to_upper()
+	var team_name := "BLEU" if team == "blue" else "ROUGE"
+	_team_label.text = team_name
 	_team_label.add_theme_color_override("font_color", color)
-	_waiting_label.text = "Waiting for the %s player..." % team.to_upper()
+	_waiting_label.text = "En attente du joueur %s..." % team_name
 	_xp_bar.team = team
 	if team == "blue":
 		# Blue is the right half: name in the top-right corner, away from the scoreboard

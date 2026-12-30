@@ -142,6 +142,12 @@ func _send_gauge(team: String) -> void:
 	_send("power_gauge", {"team": team, "value": value})
 
 
+## A power of `team` was activated on the table (e.g. the slingshot, from the X button
+## of its VR player, see board.gd): tells the headsets (power_activate).
+func send_power_activate(team: String, power: String) -> void:
+	_send("power_activate", {"team": team, "power": power})
+
+
 func _send(type: String, data: Dictionary) -> void:
 	if Network.is_connected_to_server():
 		Network.send_message(type, data)
@@ -161,6 +167,12 @@ func from_board(x: float, y: float) -> Vector2:
 
 func _on_network_message(type: String, data: Dictionary) -> void:
 	match type:
+		"demo_set_xp":
+			# Guided demo: the step needs the bar at half (slingshot) or full (boost)
+			var demo_bar = gauges.get(data.get("team", ""))
+			if demo_bar and demo_bar.has_method("set_xp_level"):
+				demo_bar.set_xp_level(float(data.get("value", 0.0)))
+			return
 		"xp_gain":
 			# A VR player picked up an XP orb: XP for its team's bar
 			var bar = gauges.get(data.get("team", ""))
