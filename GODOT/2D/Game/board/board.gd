@@ -69,11 +69,11 @@ var _status_label: Label
 
 # Shows the placement previews of each power only during its own test phase
 func update_previews() -> void:
-	if current_phase == previous_phase:
+	if not test_mode or current_phase == previous_phase:
 		return
 	previous_phase = current_phase
-	vacuum.set_placement_previews_visible(test_mode and current_phase == 1)
-	slingshot.set_placement_previews_visible(test_mode and current_phase == 2)
+	vacuum.set_placement_previews_visible(current_phase == 1)
+	slingshot.set_placement_previews_visible(current_phase == 2)
 		
 func _ready() -> void:
 	progress_bars = {"blue": progress_bar_blue, "red": progress_bar_red}

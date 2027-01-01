@@ -746,6 +746,8 @@ const COMMANDS = {
         console.log('  obstacles       list the placed obstacles');
         console.log('  demo            start the guided demo');
         console.log('  next            skip the current demo step');
+        console.log('  xp <team> [v]   set a team\'s XP bar (0..1, default 0.5)');
+        console.log('  slingshot <team>  simulate VR X button to arm a team\'s slingshot');
         console.log('  clients         list connected clients');
         console.log('  reset           back to the lobby, scores at 0');
     },
@@ -835,6 +837,22 @@ const COMMANDS = {
     next() {
         if (!demo.isActive()) return console.log('No demo running (type "demo" to start one).');
         demo.next();
+    },
+    /** xp <team> [value]: sets a team's XP bar (0..1, default 0.5) on the table. */
+    xp(args = '') {
+        const [team, raw] = args.split(' ');
+        const value = raw === undefined ? 0.5 : Number(raw);
+        if (!TEAMS.includes(team) || Number.isNaN(value) || value < 0 || value > 1) {
+            return console.log('Usage: xp blue|red [0..1]');
+        }
+        sendTo(toRole('table'), 'demo_set_xp', { team, value });
+        console.log(`XP for ${team} set to ${value}`);
+    },
+    /** slingshot <team>: simulates the VR left-hand X button to arm a team's slingshot. */
+    slingshot(team = '') {
+        if (!TEAMS.includes(team)) return console.log('Usage: slingshot blue|red');
+        sendTo(toRole('table'), 'xr_input', { hand: 'left', type: 'pressed', input: 'ax_button', team });
+        console.log(`Simulated VR X button for ${team} slingshot`);
     },
     clients() {
         if (server.clients.size === 0) return console.log('No client connected.');
