@@ -6,6 +6,8 @@ var projectile_preload = preload("uid://v0s1jbtupl54")
 @export var preview_start_position: Vector2 = Vector2(221, 424)
 @export var preview_end_position: Vector2 = Vector2(121, 350)
 @export var preview_slide_duration: float = 1.5
+## Mirror preview positions across the board width (used for the right/blue side).
+@export var mirror_previews: bool = false
 
 var preview_tween: Tween
 
@@ -43,10 +45,37 @@ func set_placement_previews_visible(show_previews: bool) -> void:
 		if preview != null:
 			preview.visible = show_previews
 
+## Updates preview dots based on the current slingshot state:
+## - 5 base dots show while waiting for the 5 base fingers
+## - 6th sliding dot shows until the 6th puller finger grabs the slingshot
+func _update_previews_visibility() -> void:
+	var can_show: bool = active and input_enabled and not locked_out
+	var show_base: bool = can_show and base_touch_ids.is_empty()
+	var show_pull: bool = can_show and puller_id == -1
+	for i in range(1, PLACEMENT_PREVIEW_COUNT):
+		var preview_name: String = "PlacementPreview" if i == 1 else "PlacementPreview" + str(i)
+		var preview := get_node_or_null(preview_name) as CanvasItem
+		if preview != null:
+			preview.visible = show_base
+	if placement_preview_6 != null:
+		placement_preview_6.visible = show_pull
+
+func _mirror_previews_horizontally() -> void:
+	var board_width: float = float(ProjectSettings.get_setting("display/window/size/viewport_width", 1280))
+	for i in range(1, PLACEMENT_PREVIEW_COUNT + 1):
+		var preview_name: String = "PlacementPreview" if i == 1 else "PlacementPreview" + str(i)
+		var preview := get_node_or_null(preview_name) as Node2D
+		if preview != null:
+			preview.position.x = board_width - preview.position.x
+	preview_start_position.x = board_width - preview_start_position.x
+	preview_end_position.x = board_width - preview_end_position.x
+
 func _ready():
 	super._ready()
 	set_shapes_disabled(false)
 	reset_slingshot_state()
+	if mirror_previews:
+		_mirror_previews_horizontally()
 	set_placement_previews_visible(false)
 	start_preview_loop()
 	active = false
@@ -55,6 +84,7 @@ func activate():
 	reset_slingshot_state()
 	locked_out = false
 	active = true
+	_update_previews_visibility()
 
 func _process(_delta):
 	if not active:
@@ -64,6 +94,7 @@ func _process(_delta):
 	if locked_out:
 		if touch_order_dict.is_empty():
 			locked_out = false
+		_update_previews_visibility()
 		return
 	
 	if base_touch_ids.is_empty():
@@ -83,6 +114,8 @@ func _process(_delta):
 	
 	if puller_id != -1 and touch_order_dict.keys().has(puller_id):
 		update_visuals()
+	
+	_update_previews_visibility()
 		
 func is_valid_puller_position(pos: Vector2) -> bool:
 	var min_x = INF
@@ -195,6 +228,7 @@ func fire_projectile(pull_pos:Vector2):
 	# 5. One shot per button press: reset and wait for the next activate()
 	reset_slingshot_state()
 	active = false
+	_update_previews_visibility()
 
 func reset_slingshot_state():
 	base_touch_ids.clear()
@@ -231,6 +265,8 @@ func set_shapes_disabled(state: bool):
 func _on_input_disabled() -> void:
 	# Cancels any slingshot being armed, so nothing is fired and the lines disappear
 	reset_slingshot_state()
+	active = false
+	_update_previews_visibility()
 
 # Slides the preview dot from start to end, then snaps back to start, forever
 func start_preview_loop() -> void:
