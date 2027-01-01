@@ -22,6 +22,7 @@ var speed: float = base_speed
 
 var launched := false
 var needs_reset := false
+var replay_mode := false
 # True once the game is over: the ball can no longer be launched
 var game_over := false
 # True after the very first launch, so first_launched is emitted only once
@@ -79,8 +80,27 @@ func launch(forced_dir:Vector2=Vector2.ZERO) -> void:
 func end_game() -> void:
 	game_over = true
 	needs_reset = true
+
+
+func set_replay_mode(enabled: bool) -> void:
+	replay_mode = enabled
+	if enabled:
+		launched = false
+		needs_reset = false
+		velocity = Vector2.ZERO
+
+
+func reset_to_center() -> void:
+	needs_reset = false
+	launched = false
+	velocity = Vector2.ZERO
+	global_position = _get_board_rect().get_center()
+	visible = true
 	
 func _physics_process(delta: float) -> void:
+	if replay_mode:
+		velocity = Vector2.ZERO
+		return
 	# Si la balle sort du board, on demande un reset
 	if launched and not _get_board_rect().has_point(global_position):
 		needs_reset = true

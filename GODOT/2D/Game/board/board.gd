@@ -62,10 +62,12 @@ var previous_phase: int = -1
 # The guided demo (demo_mode) also goes through the server.
 var online: bool = false
 var table_sync: TableSync
+var replay_2d: Replay2D
 var server_phase: String = ""
 var server_time_left: float = 0.0
 var _sent_ready := {"blue": -1, "red": -1}  # last value sent: -1 unknown, 0/1
 var _status_label: Label
+var _replay_label: Label
 
 # Shows the placement previews of each power only during its own test phase
 func update_previews() -> void:
@@ -130,6 +132,25 @@ func _setup_online() -> void:
 	_status_label.position = Vector2(20, 20)
 	$CanvasLayer.add_child(_status_label)
 
+	replay_2d = Replay2D.new()
+	replay_2d.name = "Replay2D"
+	replay_2d.ball = ball
+	replay_2d.bouncers = {"blue": rebondisseur_zone_bleu, "red": rebondisseur_zone_rouge}
+	replay_2d.players = {
+		"blue": get_node_or_null("PlayerTracker"),
+		"red": get_node_or_null("PlayerTrackerRed"),
+	}
+	add_child(replay_2d)
+
+	_replay_label = Label.new()
+	_replay_label.add_theme_font_size_override("font_size", 36)
+	_replay_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_replay_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_replay_label.position = Vector2(-260, 80)
+	_replay_label.custom_minimum_size = Vector2(520, 50)
+	_replay_label.visible = false
+	$CanvasLayer.add_child(_replay_label)
+
 	Network.register("table")
 	Network.message_received.connect(_on_network_message)
 	Network.connected_to_server.connect(_update_status_label)
@@ -159,6 +180,9 @@ func _on_network_message(type: String, data: Dictionary) -> void:
 			Scores.blue_team = int(scores.get("blue", 0))
 			Scores.red_team = int(scores.get("red", 0))
 			ux.on_server_goal(data.get("team", ""))
+		"ball_relaunch":
+			if server_phase == "playing" and not ball.launched:
+				ball.launch()
 		"xr_input":
 			_on_xr_input(data)
 		"hello_ack":
@@ -212,6 +236,13 @@ func _apply_game_state(data: Dictionary) -> void:
 		"lobby":
 			# Forget what we told a previous server session
 			_sent_ready = {"blue": -1, "red": -1}
+			_set_touch_zones_enabled(true)
+			if replay_2d:
+				replay_2d.recording = false
+				replay_2d.stop_replay()
+				replay_2d.clear_history()
+			if _replay_label:
+				_replay_label.visible = false
 		"countdown":
 			_start_match(float(data.get("duration", game_duration)))
 			countdown.countdown_started.emit()
@@ -219,16 +250,81 @@ func _apply_game_state(data: Dictionary) -> void:
 			if previous == "":
 				# The table (re)joined a match already running
 				_start_match(float(data.get("duration", game_duration)))
+			if replay_2d:
+				replay_2d.stop_replay()
+				replay_2d.recording = true
+			if table_sync:
+				table_sync.paused = false
+			ball.set_replay_mode(false)
+			_set_player_trackers_replay(false)
+			_set_touch_zones_enabled(true)
+			if _replay_label:
+				_replay_label.visible = false
 			# The XP bars accept XP (goals, orbs) and drain powers only during the match
 			progress_bar_blue.gameStarted = true
 			progress_bar_red.gameStarted = true
-			ball.launch()
+			if not ball.launched:
+				ball.launch()
+		"goal_replay":
+			progress_bar_blue.gameStarted = false
+			progress_bar_red.gameStarted = false
+			if table_sync:
+				table_sync.paused = true
+			_set_touch_zones_enabled(false)
+			for projectile in get_tree().get_nodes_in_group("projectile"):
+				projectile.queue_free()
+			ball.set_replay_mode(true)
+			_set_player_trackers_replay(true)
+			if replay_2d:
+				replay_2d.start_replay()
+			if _replay_label:
+				_replay_label.text = "REPLAY x0.75"
+				_replay_label.modulate = Color(1.0, 0.9, 0.25)
+				_replay_label.visible = true
+		"awaiting_launch":
+			progress_bar_blue.gameStarted = false
+			progress_bar_red.gameStarted = false
+			if table_sync:
+				table_sync.paused = true
+			_set_touch_zones_enabled(false)
+			if replay_2d:
+				replay_2d.stop_replay()
+			ball.set_replay_mode(false)
+			ball.reset_to_center()
+			_set_player_trackers_replay(false)
+			if _replay_label:
+				var team_name := "Bleue" if str(data.get("scoring_team", "")) == "blue" else "Rouge"
+				_replay_label.text = "En attente du lancement (%s)..." % team_name
+				_replay_label.modulate = Color(0.7, 0.9, 1.0)
+				_replay_label.visible = true
 		"finished":
+			if replay_2d:
+				replay_2d.recording = false
+				replay_2d.stop_replay()
+			if table_sync:
+				table_sync.paused = false
+			ball.set_replay_mode(false)
+			_set_player_trackers_replay(false)
+			if _replay_label:
+				_replay_label.visible = false
 			if previous == "":
 				# The previous match is over: start a new one
 				Network.send_message("reset_game")
 			elif not is_game_over:
 				game_timer.timeout.emit()
+
+
+func _set_touch_zones_enabled(enabled: bool) -> void:
+	for child in get_children():
+		if child is PrivateTouchZone:
+			child.set_input_enabled(enabled)
+
+
+func _set_player_trackers_replay(enabled: bool) -> void:
+	for node_name in ["PlayerTracker", "PlayerTrackerRed"]:
+		var tracker := get_node_or_null(node_name)
+		if tracker:
+			tracker.set("replay_mode", enabled)
 
 
 func _start_match(duration: float) -> void:

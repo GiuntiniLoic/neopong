@@ -22,6 +22,7 @@ var ball: Ball
 ## team -> RebondisseurZone / ProgressBar
 var bouncers := {}
 var gauges := {}
+var paused := false
 
 var _send_timer := 0.0
 var _gauge_timer := 0.0
@@ -48,7 +49,7 @@ func watch_power_button(button: BaseButton, team: String, power: String) -> void
 		_send("power_activate", {"team": team, "power": power}))
 
 func _physics_process(delta: float) -> void:
-	if not Network.is_connected_to_server():
+	if paused or not Network.is_connected_to_server():
 		return
 
 	_send_timer -= delta

@@ -13,8 +13,56 @@ extends Control
 ## Keys: Esc quits, F11 switches between fullscreen and window.
 
 
+@onready var _views: Control = $Views
+@onready var _divider: Control = $Divider
+@onready var _red_panel: Control = $RedPanel
+@onready var _blue_panel: Control = $BluePanel
+@onready var _replay_view: Control = $ReplayView
+@onready var _replay_badge: Label = $ReplayBadge
+@onready var _replay: SpectatorReplay = $SpectatorReplay
+
+var _server_phase: String = ""
+
+
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	Network.message_received.connect(_on_network_message)
+	_set_replay_visible(false)
+
+
+func _on_network_message(type: String, data: Dictionary) -> void:
+	if type != "game_state":
+		return
+	var phase := str(data.get("phase", ""))
+	if phase == _server_phase:
+		return
+	_server_phase = phase
+	match phase:
+		"lobby", "countdown", "finished":
+			_replay.recording = false
+			_replay.stop_replay()
+			if phase == "lobby":
+				_replay.clear_history()
+			_set_replay_visible(false)
+		"playing":
+			_replay.stop_replay()
+			_replay.recording = true
+			_set_replay_visible(false)
+		"goal_replay":
+			_set_replay_visible(true)
+			_replay.start_replay()
+		"awaiting_launch":
+			_replay.stop_replay()
+			_set_replay_visible(false)
+
+
+func _set_replay_visible(active: bool) -> void:
+	_views.visible = not active
+	_divider.visible = not active
+	_red_panel.visible = not active
+	_blue_panel.visible = not active
+	_replay_view.visible = active
+	_replay_badge.visible = active
 
 
 func _unhandled_input(event: InputEvent) -> void:

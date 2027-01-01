@@ -36,6 +36,10 @@ func _show_phase(phase: String, red: int, blue: int) -> void:
 			_phase.text = "PRÉPAREZ-VOUS"
 		"playing":
 			_phase.text = ""
+		"goal_replay":
+			_phase.text = "REPLAY x0.75"
+		"awaiting_launch":
+			_phase.text = "EN ATTENTE DE RELANCE"
 		"finished":
 			_phase.text = "VICTOIRE DES ROUGES" if red > blue else "VICTOIRE DES BLEUS" if blue > red else "ÉGALITÉ"
 	_phase.visible = _phase.text != ""

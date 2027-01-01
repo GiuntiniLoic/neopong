@@ -17,6 +17,7 @@ var board_mapping: BoardMapping = null
 
 var _authoritative_pos: Vector3 = Vector3.ZERO
 var _has_authoritative_pos: bool = false
+var replay_mode: bool = false
 
 @onready var puppet_player: CharacterBody3D = $PuppetPlayer
 @onready var server_input: ServerPlayerInput = $ServerPlayerInput
@@ -41,8 +42,16 @@ func configure(assigned_id: int, url: String, assigned_team: String, mapping: Bo
 		puppet_player.set_team_color(team)
 
 
+func set_replay_mode(enabled: bool) -> void:
+	replay_mode = enabled
+	if server_input:
+		server_input.set_physics_process(not enabled)
+	if puppet_player:
+		puppet_player.set_physics_process(not enabled)
+
+
 func _physics_process(delta: float) -> void:
-	if not _has_authoritative_pos or puppet_player == null:
+	if replay_mode or not _has_authoritative_pos or puppet_player == null:
 		return
 
 	# Compare horizontal + vertical drift against the latest authoritative server pose.

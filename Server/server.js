@@ -14,6 +14,11 @@ const DISCOVERY_PORT = 8082;
 const DISCOVERY_MESSAGE = 'NEOPONG_DISCOVER';
 const GAME_DURATION_S = Number(process.env.GAME_DURATION ?? 180);     // 3 minutes, same as board.gd
 const COUNTDOWN_S = 4;            // "3, 2, 1, GO!" on the table
+const REPLAY_WINDOW_S = 5.0;      // seconds of gameplay replayed after a goal
+const REPLAY_SPEED = 0.75;        // playback speed during goal replay
+const REPLAY_PLAYBACK_S = REPLAY_WINDOW_S / REPLAY_SPEED;
+const LAUNCH_DELAY_MS = 2500;     // delay after replay before scoring VR player can launch
+const LAUNCH_BUTTON = 'by_button'; // B/Y button on VR controller to relaunch ball
 const STATE_BROADCAST_MS = 1000;  // game_state sent every second while running
 const SPAWN_INTERVAL_MS = Number(process.env.SPAWN_INTERVAL ?? 8000);  // delay between two spawns of a kind
 
@@ -104,10 +109,15 @@ let nextObstacleId = 1;
 // Server-owned state: game (timer, scores, phase) and board items (spawning)
 // ---------------------------------------------------------------------------
 const game = {
-    phase: 'lobby',               // lobby -> countdown -> playing -> finished
+    phase: 'lobby',               // lobby -> countdown -> playing -> goal_replay -> awaiting_launch -> finished
     endsAt: 0,                    // timestamp (ms) at which the current phase ends
     scores: { blue: 0, red: 0 },
     ready: { blue: false, red: false },
+    scoringTeam: null,
+    pausedTimeLeftMs: 0,
+    pausedAt: 0,
+    launchReadyAt: 0,
+    launchReadySent: false,
 };
 const items = new Map();          // id -> { id, kind, x, y }
 let nextItemId = 1;
@@ -155,6 +165,9 @@ function targetFilter(target, sender) {
 // Game logic
 // ---------------------------------------------------------------------------
 function timeLeft() {
+    if (game.phase === 'goal_replay' || game.phase === 'awaiting_launch') {
+        return Math.max(0, Math.ceil(game.pausedTimeLeftMs / 1000));
+    }
     return Math.max(0, Math.ceil((game.endsAt - Date.now()) / 1000));
 }
 
@@ -165,6 +178,8 @@ function gameStateMessage() {
         duration: GAME_DURATION_S,
         scores: game.scores,
         ready: game.ready,
+        scoring_team: game.scoringTeam,
+        can_launch: game.phase === 'awaiting_launch' && Date.now() >= game.launchReadyAt,
     };
 }
 
@@ -174,12 +189,44 @@ function setPhase(phase, durationS = 0) {
     game.phase = phase;
     game.endsAt = Date.now() + durationS * 1000;
     console.log(`Phase -> ${phase}`);
-    if (phase !== 'playing') {
+    if (phase === 'lobby' || phase === 'finished') {
         clearItems();
         clearObstacles();
     }
     broadcastGameState();
     demo.onEvent('phase', { phase });
+}
+
+function startGoalReplay(team) {
+    const now = Date.now();
+    game.pausedAt = now;
+    game.pausedTimeLeftMs = Math.max(0, game.endsAt - now);
+    game.scoringTeam = team;
+    game.launchReadyAt = 0;
+    game.launchReadySent = false;
+    setPhase('goal_replay', REPLAY_PLAYBACK_S);
+}
+
+function resumeFromGoal() {
+    const now = Date.now();
+    const pausedDuration = game.pausedAt > 0 ? Math.max(0, now - game.pausedAt) : 0;
+    for (const obstacle of placedObstacles.values()) {
+        obstacle.expiresAt += pausedDuration;
+    }
+    for (const kind of Object.keys(nextSpawnAt)) {
+        nextSpawnAt[kind] += pausedDuration;
+    }
+    const team = game.scoringTeam;
+    game.phase = 'playing';
+    game.endsAt = now + game.pausedTimeLeftMs;
+    game.scoringTeam = null;
+    game.pausedTimeLeftMs = 0;
+    game.pausedAt = 0;
+    game.launchReadyAt = 0;
+    game.launchReadySent = false;
+    console.log(`Phase -> playing (ball relaunched by ${team})`);
+    broadcast('ball_relaunch', { team });
+    broadcastGameState();
 }
 
 function clearStoredState() {
@@ -322,6 +369,11 @@ function resetGame(keepDemo = false) {
     }
     game.scores = { blue: 0, red: 0 };
     game.ready = { blue: false, red: false };
+    game.scoringTeam = null;
+    game.pausedTimeLeftMs = 0;
+    game.pausedAt = 0;
+    game.launchReadyAt = 0;
+    game.launchReadySent = false;
     setPhase('lobby');
 }
 
@@ -418,6 +470,14 @@ setInterval(() => {
     if (game.phase === 'countdown' && now >= game.endsAt) {
         setPhase('playing', GAME_DURATION_S);
         scheduleFirstSpawns(now);
+    } else if (game.phase === 'goal_replay' && now >= game.endsAt) {
+        game.launchReadyAt = now + LAUNCH_DELAY_MS;
+        game.launchReadySent = false;
+        setPhase('awaiting_launch', 0);
+    } else if (game.phase === 'awaiting_launch' && !game.launchReadySent && now >= game.launchReadyAt) {
+        game.launchReadySent = true;
+        broadcast('launch_ready', { team: game.scoringTeam });
+        broadcastGameState();
     } else if (game.phase === 'playing' && demo.isActive()) {
         game.endsAt = now + GAME_DURATION_S * 1000;   // demo: the timer is frozen
     } else if (game.phase === 'playing' && now >= game.endsAt) {
@@ -433,7 +493,9 @@ setInterval(() => {
     if (game.phase === 'playing' && !demo.isActive()) {
         updateSpawns(now);   // during the demo, the steps place the items themselves
     }
-    expireObstacles(now);
+    if (game.phase === 'playing') {
+        expireObstacles(now);
+    }
     demo.tick(now);
 }, 100);
 
@@ -535,7 +597,11 @@ const HANDLERS = {
         game.scores[team] += 1;
         console.log(`Goal for ${team}: blue ${game.scores.blue} - red ${game.scores.red}`);
         broadcast('goal', { team, scores: game.scores });
-        broadcastGameState();
+        if (demo.isActive()) {
+            broadcastGameState();
+        } else {
+            startGoalReplay(team);
+        }
         demo.onEvent('goal', { team });
     },
 
@@ -576,6 +642,13 @@ const HANDLERS = {
     xr_input(socket, data) {
         if (socket.role !== 'vr') return;
         sendTo((c) => c.role && c !== socket, 'xr_input', { ...data, from: socket.id, team: socket.team });
+        if (game.phase === 'awaiting_launch'
+            && socket.team === game.scoringTeam
+            && data.input === LAUNCH_BUTTON
+            && data.type === 'pressed'
+            && Date.now() >= game.launchReadyAt) {
+            resumeFromGoal();
+        }
     },
 
     /** VR: answer to a server_ping sent from the console (round-trip test). */
@@ -844,6 +917,16 @@ const COMMANDS = {
     },
     reset() {
         resetGame();
+    },
+    /** goal <blue|red>: simulates a goal for testing replay & relaunch. */
+    goal(team = '') {
+        if (game.phase !== 'playing' || !TEAMS.includes(team)) {
+            return console.log('Usage: goal blue|red (while playing)');
+        }
+        game.scores[team] += 1;
+        console.log(`Goal (console) for ${team}: blue ${game.scores.blue} - red ${game.scores.red}`);
+        broadcast('goal', { team, scores: game.scores });
+        startGoalReplay(team);
     },
 };
 

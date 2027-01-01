@@ -16,6 +16,7 @@ var _board_pos := Vector2(0.5, 0.5)
 var _board_vel := Vector2.ZERO
 var _since_update := 0.0
 var _has_data := false
+var replay_mode := false
 
 @onready var collision_shape_3d: CollisionShape3D = $CollisionShape3D
 @onready var radius = collision_shape_3d.shape.radius
@@ -29,6 +30,8 @@ func _ready() -> void:
 func _on_network_message(type: String, data: Dictionary) -> void:
 	match type:
 		"ball_state":
+			if replay_mode:
+				return
 			_board_pos = Vector2(float(data.get("x", 0.5)), float(data.get("y", 0.5)))
 			_board_vel = Vector2(float(data.get("vx", 0.0)), float(data.get("vy", 0.0)))
 			_since_update = 0.0
@@ -45,7 +48,7 @@ func _on_network_message(type: String, data: Dictionary) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not _has_data or mapping == null:
+	if replay_mode or not _has_data or mapping == null:
 		return
 	_since_update += delta
 	_update_direction()

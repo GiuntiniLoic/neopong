@@ -35,6 +35,7 @@ var _snap_next := true      # teleport instead of sliding (first message after b
 var _broken := false
 var _broken_time := 0.0
 var _broken_finished := false  # avoids showing the broken line again if late messages arrive
+var replay_mode := false
 
 
 func _ready() -> void:
@@ -63,7 +64,7 @@ func _ready() -> void:
 func _on_network_message(type: String, data: Dictionary) -> void:
 	match type:
 		"bouncer_state":
-			if data.get("team", "") == team:
+			if not replay_mode and data.get("team", "") == team:
 				_apply_state(data)
 		"client_left":
 			# The server forgets the table's data when it leaves, but does not tell the headsets
@@ -121,8 +122,19 @@ func _set_broken(broken: bool) -> void:
 	_broken = broken
 
 
+func apply_replay_pose(center: Vector3, angle: float, length: float, is_vis: bool, is_broken: bool) -> void:
+	visible = is_vis
+	if not is_vis:
+		return
+	_center = center
+	_angle = angle
+	_length = length
+	_material.albedo_color = broken_color if is_broken else active_color
+	_update_transform()
+
+
 func _process(delta: float) -> void:
-	if not visible:
+	if replay_mode or not visible:
 		return
 
 	var weight := 1.0 - exp(-smoothing * delta)

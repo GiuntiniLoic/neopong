@@ -14,6 +14,7 @@ const TEAM_COLORS := {
 var _target_position: Vector2
 var _target_rotation: float = 0.0
 var _has_state: bool = false
+var replay_mode: bool = false
 
 
 func _ready() -> void:
@@ -26,7 +27,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if not _has_state:
+	if replay_mode or not _has_state:
 		return
 	var weight: float = minf(1.0, smooth_speed * delta)
 	if(_target_position != position): 
@@ -46,11 +47,14 @@ func _on_network_message(type: String, data: Dictionary) -> void:
 			var norm_pos := Vector2(float(data.get("x", 0.0)), float(data.get("y", 0.0)))
 			_target_position = rect.position + norm_pos * rect.size
 			_target_rotation = float(data.get("rot", 0.0))
-			if not _has_state:
+			if not _has_state and not replay_mode:
 				position = _target_position
 				rotation = _target_rotation
 				_has_state = true
-			visible = true
+			elif not replay_mode:
+				_has_state = true
+			if not replay_mode:
+				visible = true
 		"client_left":
 			if data.get("role") == "vr" and data.get("team", "") == team:
 				_has_state = false

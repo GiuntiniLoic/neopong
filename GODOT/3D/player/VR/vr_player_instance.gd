@@ -13,13 +13,26 @@ var team: String = ""
 @onready var score_ui: ScoreUI = $PuppetPlayer/XROrigin3D/XRCamera3D/ScoreUi
 @onready var action_lines: ActionLines = $PuppetPlayer/XROrigin3D/XRCamera3D/ActionLines
 @onready var final_result_ui: FinalResultUI = $PuppetPlayer/XROrigin3D/XRCamera3D/FinalResultUi
+@onready var xr_camera: XRCamera3D = $PuppetPlayer/XROrigin3D/XRCamera3D
+@onready var vr_input: VRPlayerInput = $VRPlayerInput
+
+var goal_banner_ui: GoalBannerUI
 
 
 func _ready() -> void:
+	goal_banner_ui = GoalBannerUI.new()
+	goal_banner_ui.name = "GoalBannerUi"
+	if xr_camera:
+		xr_camera.add_child(goal_banner_ui)
 	Network.message_received.connect(_on_network_message)
 
 
 func _on_network_message(type: String, data: Dictionary) -> void:
+	if type == "game_state":
+		var phase := str(data.get("phase", ""))
+		if vr_input:
+			vr_input.inputs_disabled = (phase == "goal_replay")
+		return
 	if type != "power_activate":
 		return
 	if data.get("power") != "boost":
@@ -43,5 +56,7 @@ func configure(assigned_id: int, url: String, assigned_team: String, mapping: Bo
 		score_ui.set_team(team)
 	if final_result_ui and final_result_ui.has_method("set_team"):
 		final_result_ui.set_team(team)
+	if goal_banner_ui:
+		goal_banner_ui.team = team
 	if player_sync and mapping != null:
 		player_sync.board_mapping = mapping

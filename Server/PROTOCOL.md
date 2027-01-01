@@ -102,21 +102,23 @@ Several spectator screens can be connected at once.
 | `player_anim` | `{ state: "normal" \| "walk" \| "run" \| "punch" \| "ragdoll" }` | other VR, on change |
 | `obstacle_place_request` | `{ x, y }` | server, see "Obstacles" below |
 | `item_collected` | `{ id }` | server (first one wins) -> `item_removed` to everyone |
-| `xr_input` | `{ player_id, hand, input, type, value, timestamp_ms }` (sent by `XRInputReporter` via `NetworkBridge`) | relayed to table + other VR. **The table uses it:** left-hand buttons activate a power of the sender's team: X (`ax_button`) = slingshot (gauge at least half full), Y (`by_button`) = vacuum (gauge full). |
+| `xr_input` | `{ player_id, hand, input, type, value, timestamp_ms }` (sent by `XRInputReporter` via `NetworkBridge`) | relayed to table + other VR. **The table uses it:** left-hand `ax_button` (X) activates slingshot (gauge at least half full). **The server uses it:** during `awaiting_launch`, `by_button` (B/Y) from the scoring VR team relaunches the ball after the 2.5 s delay. |
 | `server_ping_ack` | `{ id }` | server (answer to `server_ping`, logs the round-trip time) |
 
 ### Server -> clients
 
 | Type | Data | Goes to |
 |------|------|---------|
-| `game_state` | `{ phase, time_left, duration, scores: {blue, red}, ready: {blue, red} }` | everyone, on change + every second |
+| `game_state` | `{ phase, time_left, duration, scores: {blue, red}, ready: {blue, red}, scoring_team?, can_launch? }` | everyone, on change + every second |
 | `goal` | `{ team, scores }` | everyone |
+| `launch_ready` | `{ team }` | everyone, 2.5 s after `goal_replay` ends |
+| `ball_relaunch` | `{ team }` | everyone, when the scoring VR player presses B/Y to resume |
 | `item_spawned` | `{ id, kind: "obstacle_box" \| "exp_orb", x, y }` | VR + spectators |
 | `item_removed` | `{ id, kind?, team? }` (`team` = who collected it, absent if cleared) | everyone |
 | `error` | `{ message }` | the sender of an invalid message |
 | `server_ping` | `{ id, message }` | VR, when `ping` is typed in the server console |
 
-`phase` is `lobby` -> `countdown` (4 s) -> `playing` (180 s) -> `finished`.
+`phase` is `lobby` -> `countdown` (4 s) -> `playing` (180 s) -> `finished` (with `goal_replay` (~6.67 s at 0.75x) -> `awaiting_launch` (2.5 s delay, then scoring VR player presses B/Y) on goals, pausing the match timer).
 Anyone can send `reset_game` to go back to `lobby` with scores at 0.
 
 ## Table behaviour (`2D/Game/board/board.gd`, `table_sync.gd`)

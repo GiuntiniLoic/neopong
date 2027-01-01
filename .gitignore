@@ -13,3 +13,6 @@ GODOT/android/
 
 # Node.js
 node_modules/
+
+# IntelliJ
+.idea/
