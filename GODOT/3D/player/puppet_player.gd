@@ -9,7 +9,7 @@ const TEAM_COLORS := {
 @export var accel: float = 25.0
 @export var deccel: float = 40.0
 @export var boost_speed_multiplier: float = 1.75
-@export var default_boost_duration: float = 5.0
+@export var default_boost_duration: float = 10.0
 
 @export var knockback_blend: float = 0.5 # 0.0 = pure hitbox direction, 1.0 = pure away-from-hitbox
 @export var upward_force: float = 4.0
@@ -23,7 +23,8 @@ const TEAM_COLORS := {
 @export_group("Punch")
 @export var punch_projectile_scene: PackedScene = preload("res://3D/items/punch/PunchProjectile.tscn")
 @export var punch_speed: float = 20.0
-@export var punch_cooldown: float = 10.0
+@export var punch_cooldown: float = 3.0
+@export var boost_punch_cooldown: float = 0.5
 ## Vertical pitch angles within +/- this range (degrees) are flattened to shoot straight horizontally.
 @export_range(0.0, 45.0, 0.5) var punch_vertical_deadzone_deg: float = 15.0
 
@@ -107,6 +108,10 @@ func set_team_color(team: String) -> void:
 ## Activates a temporary speed boost on this player for `duration` seconds.
 func activate_speed_boost(duration: float = default_boost_duration) -> void:
 	_boost_time_left = maxf(_boost_time_left, duration)
+	# Cut any active punch cooldown down to the shorter boost cooldown
+	for hand in ["left", "right"]:
+		if _punch_cooldown_left[hand] > boost_punch_cooldown:
+			_start_punch_cooldown(hand, boost_punch_cooldown)
 
 
 ## Clears any active speed boost (e.g. on match reset).
@@ -154,8 +159,9 @@ func fire_punch(hand: String) -> bool:
 	var spawn_basis := Basis.looking_at(move_dir, up_hint)
 	var spawn_rot := spawn_basis.get_rotation_quaternion()
 
+	var active_cooldown := get_active_punch_cooldown()
 	_spawn_punch_projectile(hand, Transform3D(spawn_basis, spawn_pos), move_dir, punch_speed)
-	_start_punch_cooldown(hand, punch_cooldown)
+	_start_punch_cooldown(hand, active_cooldown)
 	punch_fired.emit(hand, spawn_pos, spawn_rot, move_dir)
 	return true
 
@@ -177,13 +183,17 @@ func spawn_remote_punch(hand: String, spawn_pos: Vector3, spawn_rot: Quaternion,
 		return
 	var basis := Basis(spawn_rot.normalized()).orthonormalized()
 	var effective_speed := proj_speed if proj_speed > 0.0 else punch_speed
-	var effective_cooldown := proj_cooldown if proj_cooldown > 0.0 else punch_cooldown
+	var effective_cooldown := proj_cooldown if proj_cooldown > 0.0 else get_active_punch_cooldown()
 	_spawn_punch_projectile(hand, Transform3D(basis, spawn_pos), move_dir, effective_speed)
 	_start_punch_cooldown(hand, effective_cooldown)
 
 
 func is_punch_on_cooldown(hand: String) -> bool:
 	return _punch_cooldown_left.get(hand, 0.0) > 0.0
+
+
+func get_active_punch_cooldown() -> float:
+	return boost_punch_cooldown if _is_boosted() else punch_cooldown
 
 
 func _get_glove(hand: String) -> Node3D:
@@ -293,7 +303,7 @@ func _physics_process(delta: float) -> void:
 	if not player_input:
 		return
 
-	var active_multiplier: float = boost_speed_multiplier if _boost_time_left > 0.0 else 1.0
+	var active_multiplier: float = boost_speed_multiplier if _is_boosted() else 1.0
 	var current_speed: float = speed * active_multiplier
 	var current_accel: float = accel * active_multiplier
 
@@ -358,4 +368,5 @@ func _on_hurtbox_hit(direction: Vector3, power: float, _hitbox_pos: Vector3) -> 
 	
 	bonk_sound.play()
 	
-	
+func _is_boosted() -> bool:
+	return _boost_time_left > 0.0

@@ -42,7 +42,7 @@ func _on_controller_button_pressed(action: String, hand: String, controller: XRC
 
 func _on_punch_fired(hand: String, spawn_pos: Vector3, spawn_rot: Quaternion, direction: Vector3) -> void:
 	if player_sync and puppet_player:
-		player_sync.send_punch_fired(hand, spawn_pos, spawn_rot, direction, puppet_player.punch_speed, puppet_player.punch_cooldown)
+		player_sync.send_punch_fired(hand, spawn_pos, spawn_rot, direction, puppet_player.punch_speed, puppet_player.get_active_punch_cooldown())
 
 
 func _on_punch_cooldown_changed(hand: String, time_left: float, duration: float) -> void:
