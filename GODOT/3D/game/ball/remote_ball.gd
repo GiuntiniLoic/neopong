@@ -40,6 +40,15 @@ func _on_network_message(type: String, data: Dictionary) -> void:
 				_has_data = true
 				visible = true
 				global_position = _predicted_position()
+		"game_state":
+			if str(data.get("phase", "")) == "awaiting_launch":
+				_board_pos = Vector2(0.5, 0.5)
+				_board_vel = Vector2.ZERO
+				_since_update = 0.0
+				_update_direction()
+				if _has_data and mapping != null:
+					global_position = mapping.board_to_world(0.5, 0.5, radius)
+					visible = true
 		"client_left":
 			if data.get("role") == "table":
 				_has_data = false

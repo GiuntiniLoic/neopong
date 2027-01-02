@@ -23,6 +23,7 @@ var speed: float = base_speed
 var launched := false
 var needs_reset := false
 var replay_mode := false
+var can_manual_launch := true
 # True once the game is over: the ball can no longer be launched
 var game_over := false
 # True after the very first launch, so first_launched is emitted only once
@@ -45,7 +46,7 @@ func _get_board_rect() -> Rect2:
 	return get_viewport_rect()
 
 func _on_input_event(_viewport: Node, event: InputEvent, _shape_idx: int) -> void:
-	if launched or game_over or not has_launched_once:
+	if replay_mode or not can_manual_launch or launched or game_over or not has_launched_once:
 		return
 	var pressed := false
 	if event is InputEventMouseButton:

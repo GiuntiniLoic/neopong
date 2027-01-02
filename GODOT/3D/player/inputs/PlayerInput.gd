@@ -9,4 +9,8 @@ var right_hand_position:Vector3 = Vector3.ZERO
 var left_hand_detected:bool = false
 var right_hand_detected:bool = false
 
-var inputs_disabled:bool = false
+var inputs_disabled:bool = false:
+	set(value):
+		inputs_disabled = value
+		if value:
+			move_direction = Vector2.ZERO

@@ -256,6 +256,7 @@ func _apply_game_state(data: Dictionary) -> void:
 			if table_sync:
 				table_sync.paused = false
 			ball.set_replay_mode(false)
+			ball.can_manual_launch = true
 			_set_player_trackers_replay(false)
 			_set_touch_zones_enabled(true)
 			if _replay_label:
@@ -274,6 +275,7 @@ func _apply_game_state(data: Dictionary) -> void:
 			for projectile in get_tree().get_nodes_in_group("projectile"):
 				projectile.queue_free()
 			ball.set_replay_mode(true)
+			ball.can_manual_launch = false
 			_set_player_trackers_replay(true)
 			if replay_2d:
 				replay_2d.start_replay()
@@ -284,13 +286,16 @@ func _apply_game_state(data: Dictionary) -> void:
 		"awaiting_launch":
 			progress_bar_blue.gameStarted = false
 			progress_bar_red.gameStarted = false
-			if table_sync:
-				table_sync.paused = true
-			_set_touch_zones_enabled(false)
+			_set_touch_zones_enabled(false, false)
+			_set_bouncers_enabled(true)
 			if replay_2d:
 				replay_2d.stop_replay()
 			ball.set_replay_mode(false)
+			ball.can_manual_launch = false
 			ball.reset_to_center()
+			if table_sync:
+				table_sync.paused = false
+				table_sync.send_ball_state_now()
 			_set_player_trackers_replay(false)
 			if _replay_label:
 				var team_name := "Bleue" if str(data.get("scoring_team", "")) == "blue" else "Rouge"
@@ -304,6 +309,7 @@ func _apply_game_state(data: Dictionary) -> void:
 			if table_sync:
 				table_sync.paused = false
 			ball.set_replay_mode(false)
+			ball.can_manual_launch = false
 			_set_player_trackers_replay(false)
 			if _replay_label:
 				_replay_label.visible = false
@@ -314,9 +320,17 @@ func _apply_game_state(data: Dictionary) -> void:
 				game_timer.timeout.emit()
 
 
-func _set_touch_zones_enabled(enabled: bool) -> void:
+func _set_touch_zones_enabled(enabled: bool, include_bouncers: bool = true) -> void:
 	for child in get_children():
 		if child is PrivateTouchZone:
+			if not include_bouncers and child is RebondisseurZone:
+				continue
+			child.set_input_enabled(enabled)
+
+
+func _set_bouncers_enabled(enabled: bool) -> void:
+	for child in get_children():
+		if child is RebondisseurZone:
 			child.set_input_enabled(enabled)
 
 

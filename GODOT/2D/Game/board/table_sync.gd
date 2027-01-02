@@ -80,6 +80,17 @@ func _send_ball() -> void:
 	_send("ball_state", {"x": pos.x, "y": pos.y, "vx": vel.x, "vy": vel.y})
 
 
+## Immediately sends the ball's current position (e.g. after resetting to center).
+func send_ball_state_now() -> void:
+	if ball == null or board_rect.size == Vector2.ZERO:
+		return
+	var moving := ball.launched
+	_ball_was_moving = moving
+	var pos := to_board(ball.global_position)
+	var vel: Vector2 = ball.velocity / board_rect.size if moving else Vector2.ZERO
+	_send("ball_state", {"x": pos.x, "y": pos.y, "vx": vel.x, "vy": vel.y})
+
+
 ## Syncs active slingshot projectiles and notifies VR when any are destroyed.
 func _send_projectiles() -> void:
 	if board_rect.size == Vector2.ZERO:
