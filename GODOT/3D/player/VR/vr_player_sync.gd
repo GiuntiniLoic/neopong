@@ -60,6 +60,18 @@ func _send_player_input() -> void:
 			snappedf(player_input.right_hand_position.y, 0.001),
 			snappedf(player_input.right_hand_position.z, 0.001),
 		],
+		"left_hand_rot": [
+			snappedf(player_input.left_hand_rotation.x, 0.001),
+			snappedf(player_input.left_hand_rotation.y, 0.001),
+			snappedf(player_input.left_hand_rotation.z, 0.001),
+			snappedf(player_input.left_hand_rotation.w, 0.001),
+		],
+		"right_hand_rot": [
+			snappedf(player_input.right_hand_rotation.x, 0.001),
+			snappedf(player_input.right_hand_rotation.y, 0.001),
+			snappedf(player_input.right_hand_rotation.z, 0.001),
+			snappedf(player_input.right_hand_rotation.w, 0.001),
+		],
 		"left_detected": player_input.left_hand_detected,
 		"right_detected": player_input.right_hand_detected,
 	})

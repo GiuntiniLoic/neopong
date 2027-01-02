@@ -16,6 +16,8 @@ const TEAM_COLORS := {
 
 @export var player_input:PlayerInput
 
+@export var vr_mode: bool = false: set = set_vr_mode
+
 @export var stun_lenght := 1.5
 
 var _boost_time_left: float = 0.0
@@ -26,15 +28,47 @@ var _boost_time_left: float = 0.0
 @onready var collision_shape: CollisionShape3D = $CollisionShape3D
 @onready var left_hand_target: Marker3D = $LeftHandTarget
 @onready var right_hand_target: Marker3D = $RightHandTarget
+@onready var left_elbow_pole: Marker3D = $Skeleton3D/LeftElbowPole
+@onready var right_elbow_pole: Marker3D = $Skeleton3D/RightElbowPole
 @onready var left_arm_ik: TwoBoneIK3D = $Skeleton3D/LeftArmIK
 @onready var right_arm_ik: TwoBoneIK3D = $Skeleton3D/RightArmIK
 
 @onready var bonk_sound: AudioStreamPlayer3D = $BonkSound
 
+const HAND_BONE_BASIS_OFFSET := Basis(
+	Vector3(-1.0, 0.0, 0.0),
+	Vector3(0.0, 0.0, -1.0),
+	Vector3(0.0, -1.0, 0.0)
+)
+
+var _left_arm_bone_idx: int = -1
+var _right_arm_bone_idx: int = -1
+var _left_hand_bone_idx: int = -1
+var _right_hand_bone_idx: int = -1
+var _head_bone_idx: int = -1
 
 
 func _ready() -> void:
 	animation_player.play("vr_idle")
+	_left_arm_bone_idx = skeleton.find_bone("LeftArm")
+	_right_arm_bone_idx = skeleton.find_bone("RightArm")
+	_left_hand_bone_idx = skeleton.find_bone("LeftHand")
+	_right_hand_bone_idx = skeleton.find_bone("RightHand")
+	_head_bone_idx = skeleton.find_bone("Head")
+	skeleton.skeleton_updated.connect(_on_skeleton_updated)
+	_apply_vr_mode()
+
+
+func set_vr_mode(enabled: bool) -> void:
+	vr_mode = enabled
+	if is_node_ready():
+		_apply_vr_mode()
+
+
+func _apply_vr_mode() -> void:
+	if skeleton == null or _head_bone_idx < 0:
+		return
+	skeleton.set_bone_pose_scale(_head_bone_idx, Vector3.ZERO if vr_mode else Vector3.ONE)
 
 
 ## Tints the character mesh to match its server-assigned team ("blue" or "red").
@@ -60,6 +94,50 @@ func _update_character_facing() -> void:
 	skeleton.rotation.y = player_input.player_rotation
 
 
+## Positions an elbow pole marker in Skeleton3D space so the elbow bends
+## naturally outward, backward, and slightly down without flipping,
+## taking the hand's wrist/ulnar rotation into account.
+func _update_elbow_pole(pole: Marker3D, hand_target: Marker3D, arm_bone_idx: int, side_sign: float) -> void:
+	if arm_bone_idx < 0:
+		return
+	var shoulder_pos: Vector3 = skeleton.get_bone_global_pose(arm_bone_idx).origin
+	var hand_pos_skel: Vector3 = skeleton.to_local(hand_target.global_position)
+	var to_hand: Vector3 = hand_pos_skel - shoulder_pos
+	var dir: Vector3 = to_hand.normalized() if to_hand.length_squared() > 0.0001 else Vector3.FORWARD
+
+	var resting_bias := Vector3(side_sign * 0.45, -0.35, -0.60).normalized()
+	# Controller ulnar/pinky axis (-X for left, +X for right) in Skeleton3D space
+	# naturally tracks elbow swing during wrist pronation/supination.
+	var hand_ulnar_world: Vector3 = -side_sign * hand_target.global_transform.basis.x
+	var hand_ulnar_skel: Vector3 = (skeleton.global_transform.basis.inverse() * hand_ulnar_world).normalized()
+	var preferred: Vector3 = resting_bias.lerp(hand_ulnar_skel, 0.5).normalized()
+
+	var ortho: Vector3 = preferred - dir * preferred.dot(dir)
+	if ortho.length_squared() < 0.001:
+		ortho = Vector3(side_sign, 0.0, -1.0).normalized()
+	else:
+		ortho = ortho.normalized()
+	pole.position = (shoulder_pos + hand_pos_skel) * 0.5 + ortho * 0.5
+
+
+func _on_skeleton_updated() -> void:
+	if not player_input:
+		return
+	if player_input.left_hand_detected:
+		_apply_hand_rotation(_left_hand_bone_idx, left_hand_target)
+	if player_input.right_hand_detected:
+		_apply_hand_rotation(_right_hand_bone_idx, right_hand_target)
+
+
+func _apply_hand_rotation(hand_bone_idx: int, hand_target: Marker3D) -> void:
+	if hand_bone_idx < 0:
+		return
+	var hand_pose: Transform3D = skeleton.get_bone_global_pose(hand_bone_idx)
+	var desired_skel_basis: Basis = (skeleton.global_transform.basis.inverse() * hand_target.global_transform.basis * HAND_BONE_BASIS_OFFSET).orthonormalized()
+	hand_pose.basis = desired_skel_basis
+	skeleton.set_bone_global_pose(hand_bone_idx, hand_pose)
+
+
 func _physics_process(delta: float) -> void:
 	if _boost_time_left > 0.0:
 		_boost_time_left = maxf(0.0, _boost_time_left - delta)
@@ -75,8 +153,14 @@ func _physics_process(delta: float) -> void:
 
 	left_hand_target.position = player_input.left_hand_position
 	right_hand_target.position = player_input.right_hand_position
+	left_hand_target.quaternion = player_input.left_hand_rotation
+	right_hand_target.quaternion = player_input.right_hand_rotation
 	left_arm_ik.influence = 1.0 if player_input.left_hand_detected else 0.0
 	right_arm_ik.influence = 1.0 if player_input.right_hand_detected else 0.0
+	if player_input.left_hand_detected:
+		_update_elbow_pole(left_elbow_pole, left_hand_target, _left_arm_bone_idx, 1.0)
+	if player_input.right_hand_detected:
+		_update_elbow_pole(right_elbow_pole, right_hand_target, _right_arm_bone_idx, -1.0)
 
 	var input: Vector2 = player_input.move_direction
 

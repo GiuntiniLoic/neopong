@@ -27,6 +27,8 @@ func _physics_process(_delta: float) -> void:
 	var right_origin := right_controller.get_parent() as Node3D
 	left_hand_position = left_origin.transform * left_controller.position
 	right_hand_position = right_origin.transform * right_controller.position
+	left_hand_rotation = (left_origin.transform.basis * left_controller.transform.basis).get_rotation_quaternion()
+	right_hand_rotation = (right_origin.transform.basis * right_controller.transform.basis).get_rotation_quaternion()
 
 	left_hand_detected = left_controller.get_has_tracking_data()
 	right_hand_detected = right_controller.get_has_tracking_data()
