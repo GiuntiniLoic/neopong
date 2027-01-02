@@ -10,5 +10,8 @@ func _ready() -> void:
 
 func _on_area_entered(area: Area3D) -> void:
 	if area is Hitbox:
+		# Ignore hitboxes emitted by this Hurtbox's own player
+		if area.source != null and area.source == get_parent():
+			return
 		hit.emit(area.direction, area.power, area.global_position)
 		print("test")

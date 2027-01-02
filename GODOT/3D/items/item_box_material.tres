@@ -1,8 +1,9 @@
-[gd_resource type="ShaderMaterial" format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://c8lkcl76rd83w"]
 
 [ext_resource type="Shader" uid="uid://cx1kfs2iihqpc" path="res://3D/items/item_box.gdshader" id="1_shader"]
 
 [resource]
+render_priority = 0
 shader = ExtResource("1_shader")
 shader_parameter/half_size = 0.6
 shader_parameter/face_alpha = 0.3

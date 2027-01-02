@@ -60,6 +60,18 @@ func _send_player_input() -> void:
 			snappedf(player_input.right_hand_position.y, 0.001),
 			snappedf(player_input.right_hand_position.z, 0.001),
 		],
+		"left_hand_rot": [
+			snappedf(player_input.left_hand_rotation.x, 0.001),
+			snappedf(player_input.left_hand_rotation.y, 0.001),
+			snappedf(player_input.left_hand_rotation.z, 0.001),
+			snappedf(player_input.left_hand_rotation.w, 0.001),
+		],
+		"right_hand_rot": [
+			snappedf(player_input.right_hand_rotation.x, 0.001),
+			snappedf(player_input.right_hand_rotation.y, 0.001),
+			snappedf(player_input.right_hand_rotation.z, 0.001),
+			snappedf(player_input.right_hand_rotation.w, 0.001),
+		],
 		"left_detected": player_input.left_hand_detected,
 		"right_detected": player_input.right_hand_detected,
 	})
@@ -93,3 +105,18 @@ func _get_facing_forward() -> Vector3:
 	if skeleton != null:
 		return skeleton.global_transform.basis.z
 	return puppet_player.global_transform.basis.z
+
+
+## Sends a fired punch event to the other headset and spectators.
+func send_punch_fired(hand: String, spawn_pos: Vector3, spawn_rot: Quaternion, direction: Vector3, proj_speed: float, proj_cooldown: float) -> void:
+	if not Network.is_connected_to_server() or not Network.registered:
+		return
+	Network.send_message("punch_fired", {
+		"team": Network.team,
+		"hand": hand,
+		"pos": [snappedf(spawn_pos.x, 0.001), snappedf(spawn_pos.y, 0.001), snappedf(spawn_pos.z, 0.001)],
+		"rot": [snappedf(spawn_rot.x, 0.001), snappedf(spawn_rot.y, 0.001), snappedf(spawn_rot.z, 0.001), snappedf(spawn_rot.w, 0.001)],
+		"dir": [snappedf(direction.x, 0.001), snappedf(direction.y, 0.001), snappedf(direction.z, 0.001)],
+		"speed": snappedf(proj_speed, 0.01),
+		"cooldown": snappedf(proj_cooldown, 0.01),
+	})

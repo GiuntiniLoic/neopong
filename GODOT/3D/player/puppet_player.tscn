@@ -3,6 +3,8 @@
 [ext_resource type="Script" uid="uid://bi2wx8uvo8kvp" path="res://3D/player/puppet_player.gd" id="1_5k8u6"]
 [ext_resource type="Script" uid="uid://dptkgljcoltu2" path="res://3D/game/hurtbox.gd" id="2_acbrl"]
 [ext_resource type="AudioStream" uid="uid://q8cwhfveew03" path="res://common/assets/sounds/bonk-1_Rjyz2Pd.mp3" id="3_xxf3h"]
+[ext_resource type="PackedScene" uid="uid://b2rla7ffhmntm" path="res://3D/Assets/boxing_gloves_L.glb" id="4_2wx14"]
+[ext_resource type="PackedScene" uid="uid://latcunpnjyv7" path="res://3D/Assets/boxing_gloves_R.glb" id="5_rivtf"]
 
 [sub_resource type="Animation" id="Animation_4yvgt"]
 length = 0.001
@@ -834,6 +836,7 @@ stream_0/stream = ExtResource("3_xxf3h")
 [node name="PuppetPlayer" type="CharacterBody3D" unique_id=2112230451]
 collision_layer = 2
 script = ExtResource("1_5k8u6")
+punch_cooldown = 2.5
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1614835934]
 libraries/ = SubResource("AnimationLibrary_jmrjn")
@@ -1035,6 +1038,22 @@ settings/0/end_bone_name = "RightHand"
 settings/0/end_bone = 14
 settings/0/use_virtual_end = false
 settings/0/extend_end_bone = false
+
+[node name="LeftHandAttachment" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1983412071]
+transform = Transform3D(-0.09107296, 0.99583834, 0.003432249, -0.037553255, 9.813812e-06, -0.99929446, -0.99513566, -0.09113758, 0.037396092, 0.74537593, 1.3124156, -0.017623419)
+bone_name = "LeftHand"
+bone_idx = 10
+
+[node name="boxing_gloves_L" parent="Skeleton3D/LeftHandAttachment" unique_id=1965283015 instance=ExtResource("4_2wx14")]
+transform = Transform3D(0.12016435, -0.08003564, -1.7942003, 1.7864369, -0.17984185, 0.12766682, -0.18493901, -1.7892041, 0.06742669, -0.0312573, -0.028532922, 0.047905445)
+
+[node name="RightHandAttachment" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1983412072]
+transform = Transform3D(-0.09107552, -0.9958382, -0.0034085975, 0.0376252, -2.077315e-05, -0.9992918, 0.99513286, -0.09113925, 0.03747051, -0.7453696, 1.3123941, -0.017499298)
+bone_name = "RightHand"
+bone_idx = 14
+
+[node name="boxing_gloves_R" parent="Skeleton3D/RightHandAttachment" unique_id=1224471569 instance=ExtResource("5_rivtf")]
+transform = Transform3D(0.15157147, 0.08367571, 1.7916532, -1.7811235, -0.20474587, 0.16024302, 0.21124578, -1.7863588, 0.06555724, 0.023924805, -0.010636687, 0.04534161)
 
 [node name="Hurtbox" type="Area3D" parent="." unique_id=1800776467]
 collision_layer = 3
