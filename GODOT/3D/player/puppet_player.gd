@@ -20,7 +20,23 @@ const TEAM_COLORS := {
 
 @export var stun_lenght := 1.5
 
+@export_group("Punch")
+@export var punch_projectile_scene: PackedScene = preload("res://3D/items/punch/PunchProjectile.tscn")
+@export var punch_speed: float = 20.0
+@export var punch_cooldown: float = 10.0
+## Vertical pitch angles within +/- this range (degrees) are flattened to shoot straight horizontally.
+@export_range(0.0, 45.0, 0.5) var punch_vertical_deadzone_deg: float = 15.0
+
+signal punch_fired(hand: String, spawn_pos: Vector3, spawn_rot: Quaternion, direction: Vector3)
+signal punch_cooldown_changed(hand: String, time_left: float, duration: float)
+signal punch_cooldown_finished(hand: String)
+
 var _boost_time_left: float = 0.0
+var _punch_cooldown_left := {"left": 0.0, "right": 0.0}
+var _punch_cooldown_duration := {"left": 10.0, "right": 10.0}
+# Live post-IK forearm directions cached from TwoBoneIK3D.modification_processed
+var _forearm_dir := {"left": Vector3.ZERO, "right": Vector3.ZERO}
+var _forearm_hand_pos := {"left": Vector3.ZERO, "right": Vector3.ZERO}
 
 @onready var animation_player: AnimationPlayer = $AnimationPlayer
 @onready var skeleton: Skeleton3D = $Skeleton3D
@@ -32,6 +48,8 @@ var _boost_time_left: float = 0.0
 @onready var right_elbow_pole: Marker3D = $Skeleton3D/RightElbowPole
 @onready var left_arm_ik: TwoBoneIK3D = $Skeleton3D/LeftArmIK
 @onready var right_arm_ik: TwoBoneIK3D = $Skeleton3D/RightArmIK
+@onready var left_glove: Node3D = get_node_or_null("Skeleton3D/LeftHandAttachment/boxing_gloves_L")
+@onready var right_glove: Node3D = get_node_or_null("Skeleton3D/RightHandAttachment/boxing_gloves_R")
 
 @onready var bonk_sound: AudioStreamPlayer3D = $BonkSound
 
@@ -43,6 +61,8 @@ const HAND_BONE_BASIS_OFFSET := Basis(
 
 var _left_arm_bone_idx: int = -1
 var _right_arm_bone_idx: int = -1
+var _left_forearm_bone_idx: int = -1
+var _right_forearm_bone_idx: int = -1
 var _left_hand_bone_idx: int = -1
 var _right_hand_bone_idx: int = -1
 var _head_bone_idx: int = -1
@@ -52,10 +72,14 @@ func _ready() -> void:
 	animation_player.play("vr_idle")
 	_left_arm_bone_idx = skeleton.find_bone("LeftArm")
 	_right_arm_bone_idx = skeleton.find_bone("RightArm")
+	_left_forearm_bone_idx = skeleton.find_bone("LeftForeArm")
+	_right_forearm_bone_idx = skeleton.find_bone("RightForeArm")
 	_left_hand_bone_idx = skeleton.find_bone("LeftHand")
 	_right_hand_bone_idx = skeleton.find_bone("RightHand")
 	_head_bone_idx = skeleton.find_bone("Head")
 	skeleton.skeleton_updated.connect(_on_skeleton_updated)
+	left_arm_ik.modification_processed.connect(_on_arm_ik_processed.bind("left", left_arm_ik, _left_forearm_bone_idx, _left_hand_bone_idx))
+	right_arm_ik.modification_processed.connect(_on_arm_ik_processed.bind("right", right_arm_ik, _right_forearm_bone_idx, _right_hand_bone_idx))
 	_apply_vr_mode()
 
 
@@ -88,6 +112,129 @@ func activate_speed_boost(duration: float = default_boost_duration) -> void:
 ## Clears any active speed boost (e.g. on match reset).
 func clear_speed_boost() -> void:
 	_boost_time_left = 0.0
+
+
+## Caches the post-IK forearm vector (elbow -> wrist) right after TwoBoneIK3D runs,
+## because reading get_bone_global_pose() outside this signal returns the pre-IK pose.
+func _on_arm_ik_processed(hand: String, ik: TwoBoneIK3D, forearm_idx: int, hand_idx: int) -> void:
+	if ik.influence <= 0.0 or forearm_idx < 0 or hand_idx < 0:
+		_forearm_dir[hand] = Vector3.ZERO
+		return
+	var forearm_world := skeleton.to_global(skeleton.get_bone_global_pose(forearm_idx).origin)
+	var hand_world := skeleton.to_global(skeleton.get_bone_global_pose(hand_idx).origin)
+	var forearm_vec := hand_world - forearm_world
+	if forearm_vec.length_squared() > 0.0001:
+		_forearm_dir[hand] = forearm_vec.normalized()
+		_forearm_hand_pos[hand] = hand_world
+
+
+## Fires a punch projectile from the given hand ("left" or "right") if not on cooldown.
+## Aims straight along the cached post-IK forearm vector and hides the glove until cooldown ends.
+func fire_punch(hand: String) -> bool:
+	if hand != "left" and hand != "right":
+		return false
+	if is_punch_on_cooldown(hand) or punch_projectile_scene == null:
+		return false
+
+	var glove := _get_glove(hand)
+	var cached_dir: Vector3 = _forearm_dir[hand]
+	var move_dir: Vector3
+	var spawn_pos: Vector3
+
+	if cached_dir.length_squared() > 0.0001:
+		move_dir = cached_dir
+		spawn_pos = glove.global_position if glove != null else _forearm_hand_pos[hand]
+	else:
+		move_dir = skeleton.global_transform.basis.z.normalized() if skeleton != null else global_transform.basis.z.normalized()
+		spawn_pos = glove.global_position if glove != null else global_position
+
+	move_dir = _apply_vertical_deadzone(move_dir)
+
+	var up_hint := Vector3.UP if absf(move_dir.dot(Vector3.UP)) < 0.99 else Vector3.FORWARD
+	var spawn_basis := Basis.looking_at(move_dir, up_hint)
+	var spawn_rot := spawn_basis.get_rotation_quaternion()
+
+	_spawn_punch_projectile(hand, Transform3D(spawn_basis, spawn_pos), move_dir, punch_speed)
+	_start_punch_cooldown(hand, punch_cooldown)
+	punch_fired.emit(hand, spawn_pos, spawn_rot, move_dir)
+	return true
+
+
+## Flattens slight vertical pitch angles to horizontal so forward punches travel straight.
+func _apply_vertical_deadzone(dir: Vector3) -> Vector3:
+	var n := dir.normalized()
+	var pitch := asin(clampf(n.y, -1.0, 1.0))
+	if absf(pitch) <= deg_to_rad(punch_vertical_deadzone_deg):
+		var flat := Vector3(n.x, 0.0, n.z)
+		if flat.length_squared() > 0.0001:
+			return flat.normalized()
+	return n
+
+
+## Spawns a punch projectile received from the network for a remote player.
+func spawn_remote_punch(hand: String, spawn_pos: Vector3, spawn_rot: Quaternion, move_dir: Vector3, proj_speed: float = -1.0, proj_cooldown: float = -1.0) -> void:
+	if (hand != "left" and hand != "right") or punch_projectile_scene == null:
+		return
+	var basis := Basis(spawn_rot.normalized()).orthonormalized()
+	var effective_speed := proj_speed if proj_speed > 0.0 else punch_speed
+	var effective_cooldown := proj_cooldown if proj_cooldown > 0.0 else punch_cooldown
+	_spawn_punch_projectile(hand, Transform3D(basis, spawn_pos), move_dir, effective_speed)
+	_start_punch_cooldown(hand, effective_cooldown)
+
+
+func is_punch_on_cooldown(hand: String) -> bool:
+	return _punch_cooldown_left.get(hand, 0.0) > 0.0
+
+
+func _get_glove(hand: String) -> Node3D:
+	return left_glove if hand == "left" else right_glove
+
+
+func _start_punch_cooldown(hand: String, duration: float) -> void:
+	var glove := _get_glove(hand)
+	if duration <= 0.0:
+		if glove != null:
+			glove.visible = true
+		punch_cooldown_finished.emit(hand)
+		return
+
+	if glove != null:
+		glove.visible = false
+	_punch_cooldown_duration[hand] = duration
+	_punch_cooldown_left[hand] = duration
+	punch_cooldown_changed.emit(hand, duration, duration)
+
+
+func _update_punch_cooldowns(delta: float) -> void:
+	for hand in ["left", "right"]:
+		var left_time: float = _punch_cooldown_left[hand]
+		if left_time <= 0.0:
+			continue
+		left_time = maxf(0.0, left_time - delta)
+		_punch_cooldown_left[hand] = left_time
+		if left_time <= 0.0:
+			var glove := _get_glove(hand)
+			if glove != null:
+				glove.visible = true
+			punch_cooldown_finished.emit(hand)
+		else:
+			punch_cooldown_changed.emit(hand, left_time, _punch_cooldown_duration[hand])
+
+
+func _spawn_punch_projectile(hand: String, spawn_transform: Transform3D, move_dir: Vector3, proj_speed: float) -> void:
+	var projectile := punch_projectile_scene.instantiate() as Node3D
+	if projectile == null:
+		return
+	var spawn_parent: Node = get_tree().current_scene if get_tree().current_scene != null else get_parent()
+	spawn_parent.add_child(projectile)
+	if projectile is PunchProjectile:
+		(projectile as PunchProjectile).setup(hand, spawn_transform, self, move_dir, proj_speed)
+	else:
+		projectile.global_transform = spawn_transform
+		if projectile is Hitbox:
+			var hb := projectile as Hitbox
+			hb.source = self
+			hb.direction = move_dir.normalized() if move_dir.length_squared() > 0.0001 else (-spawn_transform.basis.z).normalized()
 
 
 func _update_character_facing() -> void:
@@ -141,6 +288,7 @@ func _apply_hand_rotation(hand_bone_idx: int, hand_target: Marker3D) -> void:
 func _physics_process(delta: float) -> void:
 	if _boost_time_left > 0.0:
 		_boost_time_left = maxf(0.0, _boost_time_left - delta)
+	_update_punch_cooldowns(delta)
 
 	if not player_input:
 		return

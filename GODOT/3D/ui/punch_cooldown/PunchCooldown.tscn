@@ -1,0 +1,33 @@
+[gd_scene format=3 uid="uid://bn8xig7kofs3r"]
+
+[ext_resource type="Script" path="res://3D/ui/punch_cooldown/punch_cooldown.gd" id="1_script"]
+[ext_resource type="Shader" path="res://3D/ui/punch_cooldown/cooldown_wheel.gdshader" id="2_shader"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_wheel"]
+render_priority = 10
+shader = ExtResource("2_shader")
+shader_parameter/progress = 1.0
+shader_parameter/inner_radius = 0.68
+shader_parameter/outer_radius = 0.94
+shader_parameter/edge_softness = 0.03
+shader_parameter/fill_color = Color(1, 0.78, 0.2, 0.9)
+shader_parameter/bg_color = Color(0.08, 0.08, 0.12, 0.55)
+
+[sub_resource type="QuadMesh" id="QuadMesh_wheel"]
+material = SubResource("ShaderMaterial_wheel")
+size = Vector2(0.22, 0.22)
+
+[node name="PunchCooldown" type="Node3D" unique_id=187358274]
+script = ExtResource("1_script")
+
+[node name="CooldownWheel" type="MeshInstance3D" parent="." unique_id=1891412380]
+cast_shadow = 0
+mesh = SubResource("QuadMesh_wheel")
+
+[node name="Label3D" type="Label3D" parent="." unique_id=1891412379]
+no_depth_test = true
+render_priority = 12
+outline_render_priority = 11
+text = "🥊"
+font_size = 25
+outline_size = 4

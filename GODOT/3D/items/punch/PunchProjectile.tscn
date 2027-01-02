@@ -1,0 +1,23 @@
+[gd_scene format=3 uid="uid://cxqa05m5fm41x"]
+
+[ext_resource type="Script" uid="uid://dq4jvlmahynm5" path="res://3D/items/punch/punch_projectile.gd" id="1_ekeij"]
+[ext_resource type="PackedScene" uid="uid://latcunpnjyv7" path="res://3D/Assets/boxing_gloves_R.glb" id="2_yi3a8"]
+[ext_resource type="PackedScene" uid="uid://b2rla7ffhmntm" path="res://3D/Assets/boxing_gloves_L.glb" id="3_3sr12"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_punch"]
+radius = 0.4370068
+
+[node name="PunchProjectile" type="Area3D" unique_id=492259205]
+collision_layer = 3
+collision_mask = 3
+script = ExtResource("1_ekeij")
+power = 40.0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1498723101]
+shape = SubResource("SphereShape3D_punch")
+
+[node name="boxing_gloves_R" parent="." unique_id=1224471569 instance=ExtResource("2_yi3a8")]
+transform = Transform3D(-1.3113416e-07, 0, -3, 0, 3, 0, 3, 0, -1.3113416e-07, 0, 0, 0)
+
+[node name="boxing_gloves_L" parent="." unique_id=1965283015 instance=ExtResource("3_3sr12")]
+transform = Transform3D(-1.3113416e-07, 0, 3, 0, 3, 0, -3, 0, -1.3113416e-07, 0, 0, 0)

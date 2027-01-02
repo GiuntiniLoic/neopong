@@ -80,6 +80,7 @@ const ROUTES = {
     // VR -> other headset only
     player_input:       { from: ['vr'], to: 'other_vr' },    // move, look yaw, hand IK targets
     player_anim:        { from: ['vr'], to: 'other_vr' },    // ragdoll, walk, run, punch...
+    punch_fired:        { from: ['vr'], to: 'other_vr' },    // { team, hand, pos, rot, dir, speed, cooldown }
 
     // Table -> VR headsets (for now the table owns the powers, see PROTOCOL.md)
     power_gauge:        { from: ['table'], to: 'vr' },       // { team, value 0..1 }

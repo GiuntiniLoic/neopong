@@ -78,6 +78,25 @@ func _on_network_message(type: String, data: Dictionary) -> void:
 			if data.get("power") == "boost" and team != "" and str(data.get("team", "")) == team:
 				if puppet_player and puppet_player.has_method("activate_speed_boost"):
 					puppet_player.activate_speed_boost(5.0)
+		"punch_fired":
+			_on_punch_fired(data)
+
+
+## Replays a remote player's fired punch locally with the shooter excluded from self-hits.
+func _on_punch_fired(data: Dictionary) -> void:
+	if not _matches_player(data) or puppet_player == null:
+		return
+	var hand: String = str(data.get("hand", ""))
+	var pos_arr: Array = data.get("pos", [])
+	var rot_arr: Array = data.get("rot", [])
+	var dir_arr: Array = data.get("dir", [])
+	if pos_arr.size() < 3 or rot_arr.size() < 4 or dir_arr.size() < 3:
+		return
+	var pos := Vector3(float(pos_arr[0]), float(pos_arr[1]), float(pos_arr[2]))
+	var rot := Quaternion(float(rot_arr[0]), float(rot_arr[1]), float(rot_arr[2]), float(rot_arr[3])).normalized()
+	var dir := Vector3(float(dir_arr[0]), float(dir_arr[1]), float(dir_arr[2]))
+	if puppet_player.has_method("spawn_remote_punch"):
+		puppet_player.spawn_remote_punch(hand, pos, rot, dir, float(data.get("speed", -1.0)), float(data.get("cooldown", -1.0)))
 
 
 func _matches_player(data: Dictionary) -> bool:

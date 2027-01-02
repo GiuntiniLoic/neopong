@@ -836,6 +836,7 @@ stream_0/stream = ExtResource("3_xxf3h")
 [node name="PuppetPlayer" type="CharacterBody3D" unique_id=2112230451]
 collision_layer = 2
 script = ExtResource("1_5k8u6")
+punch_cooldown = 2.5
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1614835934]
 libraries/ = SubResource("AnimationLibrary_jmrjn")
@@ -1039,7 +1040,7 @@ settings/0/use_virtual_end = false
 settings/0/extend_end_bone = false
 
 [node name="LeftHandAttachment" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1983412071]
-transform = Transform3D(-0.091072924, 0.99583817, 0.0034322466, -0.03755325, 9.814743e-06, -0.99929446, -0.99513555, -0.09113753, 0.037396092, 0.7453758, 1.3124156, -0.017623413)
+transform = Transform3D(-0.09107296, 0.99583834, 0.003432249, -0.037553255, 9.813812e-06, -0.99929446, -0.99513566, -0.09113758, 0.037396092, 0.74537593, 1.3124156, -0.017623419)
 bone_name = "LeftHand"
 bone_idx = 10
 
@@ -1047,7 +1048,7 @@ bone_idx = 10
 transform = Transform3D(0.12016435, -0.08003564, -1.7942003, 1.7864369, -0.17984185, 0.12766682, -0.18493901, -1.7892041, 0.06742669, -0.0312573, -0.028532922, 0.047905445)
 
 [node name="RightHandAttachment" type="BoneAttachment3D" parent="Skeleton3D" unique_id=1983412072]
-transform = Transform3D(-0.09107553, -0.9958381, -0.0034085994, 0.037625197, -2.0770822e-05, -0.9992918, 0.99513286, -0.09113926, 0.03747051, -0.7453696, 1.3123941, -0.017499303)
+transform = Transform3D(-0.09107552, -0.9958382, -0.0034085975, 0.0376252, -2.077315e-05, -0.9992918, 0.99513286, -0.09113925, 0.03747051, -0.7453696, 1.3123941, -0.017499298)
 bone_name = "RightHand"
 bone_idx = 14
 
