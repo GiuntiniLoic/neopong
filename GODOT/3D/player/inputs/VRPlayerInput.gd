@@ -10,11 +10,11 @@ extends PlayerInput
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _physics_process(_delta: float) -> void:
 	if inputs_disabled:
-		return
-	
-	move_direction = left_controller.get_vector2("primary")
-	if move_direction.length() < dead_zone:
 		move_direction = Vector2.ZERO
+	else:
+		move_direction = left_controller.get_vector2("primary")
+		if move_direction.length() < dead_zone:
+			move_direction = Vector2.ZERO
 
 	var cam_origin := xr_camera.get_parent() as Node3D
 	var cam_forward: Vector3 = -(cam_origin.transform.basis * xr_camera.transform.basis).z

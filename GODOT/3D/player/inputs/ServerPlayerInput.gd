@@ -12,15 +12,15 @@ func _ready() -> void:
 
 
 func _on_network_message(type: String, data: Dictionary) -> void:
-	if inputs_disabled:
-		return
-	
 	if type != "player_input":
 		return
 	if not _matches_player(data):
 		return
 
-	move_direction = Vector2(float(data.get("move_x", 0.0)), float(data.get("move_y", 0.0)))
+	if inputs_disabled:
+		move_direction = Vector2.ZERO
+	else:
+		move_direction = Vector2(float(data.get("move_x", 0.0)), float(data.get("move_y", 0.0)))
 
 	# Server sends world-space yaw; convert to PuppetPlayer's local yaw so spawn rotation is respected.
 	var world_yaw: float = float(data.get("rot", 0.0))
